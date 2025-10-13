@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <link rel="stylesheet" href="/css/styles.css" />
+        <title>Taxi Ads Admin</title>
+    </head>
+    <body>
+        <h1>Taxi Ads Admin</h1>
+
+        <h2>Upload New Ad</h2>
+        <form id="uploadForm">
+            <input type="text" id="title" placeholder="Title" required /><br />
+            <input
+                type="number"
+                id="duration"
+                placeholder="Duration (s)"
+                required
+            /><br />
+            <input type="file" id="file" required /><br />
+            <button type="submit">Upload</button>
+        </form>
+
+        <h2>Existing Ads</h2>
+        <div id="ads"></div>
+
+        <script>
+            const uploadForm = document.getElementById("uploadForm");
+            const adsDiv = document.getElementById("ads");
+
+            // Fetch and display all ads
+            async function fetchAds() {
+                adsDiv.innerHTML = "";
+                const res = await fetch("/api/ads");
+                const ads = await res.json();
+                ads.forEach((ad) => {
+                    const div = document.createElement("div");
+                    div.className = "ad";
+                    div.innerHTML = `
+          <strong>${ad.title}</strong> (${ad.duration}s)<br>
+          ${ad.type === "image" ? `<img src="${ad.url}">` : `<video src="${ad.url}" controls></video>`}
+          <button onclick="deleteAd('${ad._id}')">Delete</button>
+        `;
+                    adsDiv.appendChild(div);
+                });
+            }
+
+            async function deleteAd(id) {
+                if (!confirm("Delete this ad?")) return;
+                await fetch("/api/ads/" + id, { method: "DELETE" });
+                fetchAds();
+            }
+
+            uploadForm.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                const formData = new FormData();
+                formData.append(
+                    "title",
+                    document.getElementById("title").value,
+                );
+                formData.append(
+                    "duration",
+                    document.getElementById("duration").value,
+                );
+                formData.append(
+                    "file",
+                    document.getElementById("file").files[0],
+                );
+
+                await fetch("/api/ads/upload", {
+                    method: "POST",
+                    body: formData,
+                });
+
+                uploadForm.reset();
+                fetchAds();
+            });
+
+            fetchAds();
+        </script>
+    </body>
+</html>

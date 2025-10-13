@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <link rel="stylesheet" href="/css/styles.css" />
+        <title>Taxi Management</title>
+    </head>
+    <body>
+        <h1>Taxi Management</h1>
+        <form id="taxiForm">
+            <input
+                type="text"
+                id="taxiId"
+                placeholder="Taxi ID"
+                required
+            /><br />
+            <input type="text" id="name" placeholder="Name (optional)" /><br />
+            <button type="submit">Register Taxi</button>
+        </form>
+
+        <h2>Registered Taxis</h2>
+        <div id="taxiList"></div>
+
+        <script>
+            const taxiList = document.getElementById("taxiList");
+            const taxiForm = document.getElementById("taxiForm");
+
+            async function fetchTaxis() {
+                taxiList.innerHTML = "";
+                const res = await fetch("/api/taxis");
+                const taxis = await res.json();
+
+                taxis.forEach((t) => {
+                    const div = document.createElement("div");
+                    div.className = "taxi";
+                    div.innerHTML = `
+            <strong>${t.taxiId}</strong> (${t.name || "Unnamed"})<br>
+            Last Sync: ${t.lastSync ? new Date(t.lastSync).toLocaleString() : "Never"}<br>
+            <button onclick="deleteTaxi('${t._id}')">Delete</button>
+          `;
+                    taxiList.appendChild(div);
+                });
+            }
+
+            async function deleteTaxi(id) {
+                if (!confirm("Delete this taxi?")) return;
+                await fetch("/api/taxis/" + id, { method: "DELETE" });
+                fetchTaxis();
+            }
+
+            taxiForm.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                const data = {
+                    taxiId: document.getElementById("taxiId").value,
+                    name: document.getElementById("name").value,
+                };
+                await fetch("/api/taxis", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(data),
+                });
+                taxiForm.reset();
+                fetchTaxis();
+            });
+
+            fetchTaxis();
+        </script>
+    </body>
+</html>
