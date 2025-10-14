@@ -2,68 +2,1283 @@
 <html lang="en">
     <head>
         <meta charset="UTF-8" />
-        <link rel="stylesheet" href="/css/styles.css" />
-        <title>Taxi Management</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Ad Network Dashboard</title>
+        <!-- Load Tailwind CSS -->
+        <script src="https://cdn.tailwindcss.com"></script>
+        <link
+            href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap"
+            rel="stylesheet"
+        />
+        <style>
+            :root {
+                --primary-color: #4f46e5; /* Indigo-600 */
+                --danger-color: #ef4444; /* Red-500 */
+            }
+            body {
+                font-family: "Inter", sans-serif;
+                background-color: #f3f4f6;
+                min-height: 100vh;
+            }
+            .container-main {
+                max-width: 1200px;
+                margin: 0 auto;
+                padding: 1.5rem;
+            }
+            .header-title {
+                color: var(--primary-color);
+                margin-bottom: 0.5rem;
+            }
+            .header-subtitle {
+                color: #6b7280;
+                margin-bottom: 1.5rem;
+            }
+            .tab-button {
+                padding: 0.75rem 1.5rem;
+                border-bottom: 3px solid transparent;
+                font-weight: 600;
+                color: #6b7280;
+                cursor: pointer;
+                transition: all 0.2s;
+            }
+            .tab-button:hover {
+                color: var(--primary-color);
+            }
+            .tab-button-active {
+                border-bottom-color: var(--primary-color);
+                color: var(--primary-color);
+            }
+            .grid-container {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+                gap: 1.5rem;
+            }
+            .card {
+                background-color: white;
+                padding: 1.5rem;
+                border-radius: 0.75rem;
+                box-shadow:
+                    0 4px 6px -1px rgba(0, 0, 0, 0.1),
+                    0 2px 4px -2px rgba(0, 0, 0, 0.1);
+                transition: transform 0.2s;
+            }
+            .card:hover {
+                transform: translateY(-2px);
+                box-shadow:
+                    0 10px 15px -3px rgba(0, 0, 0, 0.1),
+                    0 4px 6px -4px rgba(0, 0, 0, 0.1);
+            }
+            .status-tag {
+                padding: 0.25rem 0.6rem;
+                border-radius: 9999px;
+                font-size: 0.75rem;
+                font-weight: 700;
+                color: white;
+            }
+            /* Status Colors */
+            .status-active {
+                background-color: #10b981;
+            } /* Emerald */
+            .status-scheduled {
+                background-color: #f59e0b;
+            } /* Amber */
+            .status-expired {
+                background-color: #ef4444;
+            } /* Red */
+
+            /* Device Status Colors */
+            .bg-online {
+                background-color: #10b981;
+            }
+            .bg-stale {
+                background-color: #f59e0b;
+            }
+            .bg-offline {
+                background-color: #ef4444;
+            }
+            .bg-syncing {
+                background-color: #3b82f6;
+            } /* Blue */
+
+            .status-dot {
+                height: 10px;
+                width: 10px;
+                border-radius: 50%;
+                display: inline-block;
+                margin-right: 0.5rem;
+            }
+            .device-header {
+                display: flex;
+                align-items: center;
+                margin-bottom: 1rem;
+            }
+
+            .ad-media-container {
+                width: 100%;
+                height: auto;
+                max-height: 200px;
+                object-fit: cover;
+                border-radius: 0.5rem;
+                margin-bottom: 1rem;
+            }
+            .ad-meta-item {
+                display: flex;
+                justify-content: space-between;
+            }
+            .editable-title {
+                font-size: 1.125rem;
+                font-weight: 600;
+                outline: none;
+                /* Allow editing to change cursor but remove focus ring until focused */
+                cursor: pointer;
+            }
+            .input-inline {
+                border: 1px solid #d1d5db;
+                padding: 0.25rem 0.5rem;
+                border-radius: 0.375rem;
+                width: 60px;
+                text-align: center;
+                transition: all 0.2s;
+            }
+            .input-inline:focus {
+                border-color: var(--primary-color);
+                box-shadow: 0 0 0 1px var(--primary-color);
+            }
+            .bg-highlight {
+                transition: background-color 0.1s ease-in-out;
+                background-color: #e0f2f1; /* Light Teal for success highlight */
+            }
+
+            /* Notifications */
+            #notification-bar {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                transform: translateY(-100%);
+                transition: transform 0.5s ease-out;
+                z-index: 1000;
+            }
+            .notification-content {
+                padding: 1rem 1.5rem;
+                color: white;
+                font-weight: 600;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                border-radius: 0 0 0.5rem 0.5rem;
+                max-width: 600px;
+                margin: 0 auto;
+                box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            }
+            .bg-success {
+                background-color: #10b981;
+            }
+            .bg-error {
+                background-color: #ef4444;
+            }
+            .bg-info {
+                background-color: #3b82f6;
+            }
+
+            /* Modal Styles */
+            .modal-overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background-color: rgba(0, 0, 0, 0.6);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                z-index: 50;
+            }
+            .modal-content {
+                background: white;
+                padding: 2rem;
+                border-radius: 0.75rem;
+                max-width: 90%;
+                width: 450px;
+                box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+                position: relative;
+            }
+            .btn-primary {
+                background-color: var(--primary-color);
+                color: white;
+                padding: 0.5rem 1rem;
+                border-radius: 0.5rem;
+                font-weight: 600;
+                transition: background-color 0.2s;
+            }
+            .btn-primary:hover {
+                background-color: #3730a3;
+            }
+            .btn-secondary {
+                background-color: #e5e7eb;
+                color: #374151;
+                padding: 0.5rem 1rem;
+                border-radius: 0.5rem;
+                font-weight: 600;
+                transition: background-color 0.2s;
+            }
+            .btn-secondary:hover {
+                background-color: #d1d5db;
+            }
+            .btn-action-delete {
+                color: var(--danger-color);
+                background: none;
+                border: none;
+                cursor: pointer;
+                transition: color 0.2s;
+            }
+            .btn-action-delete:hover {
+                color: #b91c1c;
+            }
+            .btn-action-sync {
+                display: flex;
+                align-items: center;
+                font-size: 0.875rem;
+                color: var(--primary-color);
+                font-weight: 600;
+                transition: color 0.2s;
+            }
+            .btn-action-sync:hover {
+                color: #3730a3;
+            }
+
+            /* Spinner for loading state */
+            .spinner {
+                border: 4px solid rgba(0, 0, 0, 0.1);
+                border-top: 4px solid var(--primary-color);
+                border-radius: 50%;
+                width: 24px;
+                height: 24px;
+                animation: spin 1s linear infinite;
+                margin: 0 auto;
+            }
+            @keyframes spin {
+                0% {
+                    transform: rotate(0deg);
+                }
+                100% {
+                    transform: rotate(360deg);
+                }
+            }
+        </style>
     </head>
     <body>
-        <h1>Taxi Management</h1>
-        <form id="taxiForm">
-            <input
-                type="text"
-                id="taxiId"
-                placeholder="Taxi ID"
-                required
-            /><br />
-            <input type="text" id="name" placeholder="Name (optional)" /><br />
-            <button type="submit">Register Taxi</button>
-        </form>
+        <div id="notification-bar"></div>
 
-        <h2>Registered Taxis</h2>
-        <div id="taxiList"></div>
+        <div class="container-main">
+            <h1 class="header-title text-4xl font-extrabold">
+                Ad Network Management
+            </h1>
+            <p class="header-subtitle text-lg">
+                Manage creative assets and monitor device fleet health.
+                <span id="user-id-display" class="text-xs text-gray-400"></span>
+            </p>
 
-        <script>
-            const taxiList = document.getElementById("taxiList");
-            const taxiForm = document.getElementById("taxiForm");
+            <!-- Tab Navigation -->
+            <div class="flex border-b border-gray-300 mb-6">
+                <div
+                    id="tab-ads"
+                    class="tab-button tab-button-active"
+                    onclick="switchTab('ads')"
+                >
+                    Ad Creatives
+                </div>
+                <div
+                    id="tab-devices"
+                    class="tab-button"
+                    onclick="switchTab('devices')"
+                >
+                    Device Fleet
+                </div>
+            </div>
 
-            async function fetchTaxis() {
-                taxiList.innerHTML = "";
-                const res = await fetch("/api/taxis");
-                const taxis = await res.json();
+            <!-- AD MANAGEMENT SECTION -->
+            <section id="ads-section">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-2xl font-semibold text-gray-800">
+                        Uploaded Ads
+                    </h2>
+                    <button
+                        onclick="openModal('upload-modal')"
+                        class="btn-primary flex items-center"
+                    >
+                        <svg
+                            class="w-5 h-5 mr-1"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                            xmlns="http://www.w3.org/2000/svg"
+                        >
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
+                            ></path>
+                        </svg>
+                        Upload New Ad
+                    </button>
+                </div>
+                <div id="ads-container" class="grid-container">
+                    <div class="spinner"></div>
+                </div>
+            </section>
 
-                taxis.forEach((t) => {
-                    const div = document.createElement("div");
-                    div.className = "taxi";
-                    div.innerHTML = `
-            <strong>${t.taxiId}</strong> (${t.name || "Unnamed"})<br>
-            Last Sync: ${t.lastSync ? new Date(t.lastSync).toLocaleString() : "Never"}<br>
-            <button onclick="deleteTaxi('${t._id}')">Delete</button>
-          `;
-                    taxiList.appendChild(div);
-                });
+            <!-- DEVICE MANAGEMENT SECTION -->
+            <section id="devices-section" class="hidden">
+                <div
+                    class="flex justify-between items-center mb-4 flex-wrap gap-4"
+                >
+                    <h2 class="text-2xl font-semibold text-gray-800">
+                        Connected Devices
+                    </h2>
+                    <div class="flex gap-2">
+                        <input
+                            type="text"
+                            id="device-search"
+                            onkeyup="filterDevices()"
+                            placeholder="Search by name or ID..."
+                            class="p-2 border border-gray-300 rounded-lg shadow-sm focus:border-indigo-500 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
+                        />
+                        <button
+                            onclick="openModal('device-modal')"
+                            class="btn-primary flex items-center"
+                        >
+                            <svg
+                                class="w-5 h-5 mr-1"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                                xmlns="http://www.w3.org/2000/svg"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M12 4v16m8-8H4"
+                                ></path>
+                            </svg>
+                            Register Device
+                        </button>
+                    </div>
+                </div>
+                <div id="devices-container" class="grid-container">
+                    <div class="spinner"></div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Upload Ad Modal -->
+        <div id="upload-modal" class="modal-overlay hidden">
+            <div class="modal-content">
+                <h3 class="text-xl font-bold mb-4 text-gray-800">
+                    Upload New Ad Creative
+                </h3>
+                <form id="ad-upload-form" class="space-y-4">
+                    <label class="block">
+                        <span class="text-gray-700">Ad Title</span>
+                        <input
+                            type="text"
+                            name="title"
+                            required
+                            class="w-full mt-1 p-2 border border-gray-300 rounded-md"
+                        />
+                    </label>
+                    <label class="block">
+                        <span class="text-gray-700"
+                            >Media File (Image or Video)</span
+                        >
+                        <input
+                            type="file"
+                            name="file"
+                            accept="image/*,video/*"
+                            required
+                            class="w-full mt-1 p-2 border border-gray-300 rounded-md"
+                        />
+                        <p class="text-xs text-gray-400 mt-1">
+                            Note: Uploading a physical file is not supported in
+                            this mock. We will use a placeholder image/video
+                            URL.
+                        </p>
+                    </label>
+                    <label class="block">
+                        <span class="text-gray-700">Duration (seconds)</span>
+                        <input
+                            type="number"
+                            name="duration"
+                            required
+                            min="1"
+                            value="10"
+                            class="w-full mt-1 p-2 border border-gray-300 rounded-md"
+                        />
+                    </label>
+                    <div class="flex gap-4">
+                        <label class="block w-1/2">
+                            <span class="text-gray-700">Valid From</span>
+                            <input
+                                type="datetime-local"
+                                name="valid_from"
+                                required
+                                class="w-full mt-1 p-2 border border-gray-300 rounded-md"
+                            />
+                        </label>
+                        <label class="block w-1/2">
+                            <span class="text-gray-700"
+                                >Valid To (Optional)</span
+                            >
+                            <input
+                                type="datetime-local"
+                                name="valid_to"
+                                class="w-full mt-1 p-2 border border-gray-300 rounded-md"
+                            />
+                        </label>
+                    </div>
+                    <div class="flex justify-end gap-3 mt-6">
+                        <button
+                            type="button"
+                            onclick="closeModal('upload-modal')"
+                            class="btn-secondary"
+                        >
+                            Cancel
+                        </button>
+                        <button type="submit" class="btn-primary">
+                            Upload & Schedule
+                        </button>
+                    </div>
+                </form>
+                <button
+                    onclick="closeModal('upload-modal')"
+                    class="absolute top-3 right-3 text-gray-500 hover:text-gray-800"
+                >
+                    &times;
+                </button>
+            </div>
+        </div>
+
+        <!-- Register Device Modal -->
+        <div id="device-modal" class="modal-overlay hidden">
+            <div class="modal-content">
+                <h3 class="text-xl font-bold mb-4 text-gray-800">
+                    Register New Device
+                </h3>
+                <form id="device-register-form" class="space-y-4">
+                    <label class="block">
+                        <span class="text-gray-700">Device Name/Location</span>
+                        <input
+                            type="text"
+                            name="name"
+                            required
+                            placeholder="e.g., Taxi 105 (Airport)"
+                            class="w-full mt-1 p-2 border border-gray-300 rounded-md"
+                        />
+                    </label>
+                    <label class="block">
+                        <span class="text-gray-700"
+                            >Assigned Campaign (Optional)</span
+                        >
+                        <input
+                            type="text"
+                            name="assignedCampaign"
+                            placeholder="e.g., Spring Promo"
+                            class="w-full mt-1 p-2 border border-gray-300 rounded-md"
+                        />
+                    </label>
+                    <p class="text-sm text-gray-500 pt-2">
+                        Upon registration, a unique Device ID and API Key will
+                        be generated for the physical unit.
+                    </p>
+                    <div class="flex justify-end gap-3 mt-6">
+                        <button
+                            type="button"
+                            onclick="closeModal('device-modal')"
+                            class="btn-secondary"
+                        >
+                            Cancel
+                        </button>
+                        <button type="submit" class="btn-primary">
+                            Register Device
+                        </button>
+                    </div>
+                </form>
+                <button
+                    onclick="closeModal('device-modal')"
+                    class="absolute top-3 right-3 text-gray-500 hover:text-gray-800"
+                >
+                    &times;
+                </button>
+            </div>
+        </div>
+
+        <!-- API Key Display Modal -->
+        <div id="apikey-modal" class="modal-overlay hidden">
+            <div class="modal-content text-center">
+                <h3 class="text-xl font-bold mb-4 text-green-600">
+                    Device Registered Successfully!
+                </h3>
+                <p class="text-gray-700 mb-4">
+                    Please save the following **API Key**. It is required for
+                    the physical device to connect and sync content.
+                </p>
+                <div
+                    class="bg-gray-100 p-4 rounded-lg flex justify-between items-center mb-6"
+                >
+                    <code
+                        id="display-api-key"
+                        class="text-sm break-all font-mono text-gray-800 font-bold"
+                    ></code>
+                    <button
+                        onclick="copyToClipboard('display-api-key')"
+                        class="text-indigo-600 hover:text-indigo-800 transition"
+                    >
+                        Copy
+                    </button>
+                </div>
+                <button
+                    type="button"
+                    onclick="closeModal('apikey-modal')"
+                    class="btn-primary w-full"
+                >
+                    Got It
+                </button>
+                <button
+                    onclick="closeModal('apikey-modal')"
+                    class="absolute top-3 right-3 text-gray-500 hover:text-gray-800"
+                >
+                    &times;
+                </button>
+            </div>
+        </div>
+
+        <!-- Custom Confirmation Modal (Replaces window.confirm) -->
+        <div id="confirm-modal" class="modal-overlay hidden">
+            <div class="modal-content">
+                <h3 class="text-xl font-bold mb-4 text-red-600">
+                    Confirm Action
+                </h3>
+                <p id="confirm-message" class="text-gray-700 mb-6">
+                    Are you sure you want to proceed?
+                </p>
+                <div class="flex justify-end gap-3">
+                    <button id="confirm-no" class="btn-secondary">
+                        Cancel
+                    </button>
+                    <button
+                        id="confirm-yes"
+                        class="px-4 py-2 bg-red-500 text-white rounded-md font-semibold hover:bg-red-600 transition"
+                    >
+                        Confirm
+                    </button>
+                </div>
+                <button
+                    onclick="closeModal('confirm-modal')"
+                    class="absolute top-3 right-3 text-gray-500 hover:text-gray-800"
+                >
+                    &times;
+                </button>
+            </div>
+        </div>
+
+        <!-- FIREBASE AND APP LOGIC -->
+        <script type="module">
+            import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+            import {
+                getAuth,
+                signInAnonymously,
+                signInWithCustomToken,
+                onAuthStateChanged,
+            } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+            import {
+                getFirestore,
+                doc,
+                addDoc,
+                setDoc,
+                deleteDoc,
+                onSnapshot,
+                collection,
+                query,
+                updateDoc,
+                serverTimestamp,
+                setLogLevel,
+            } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+            // Enable debug logging for Firestore
+            setLogLevel("Debug");
+
+            // --- GLOBAL STATE & SETUP ---
+            let db;
+            let auth;
+            let userId = null;
+            let isAuthReady = false;
+            let allDevices = [];
+            let unsubscribeAds = null;
+            let unsubscribeDevices = null;
+
+            const AD_COLLECTION_NAME = "ads";
+            const DEVICE_COLLECTION_NAME = "devices";
+            const appId =
+                typeof __app_id !== "undefined" ? __app_id : "default-app-id";
+
+            // Helper function to get the correct user-scoped Firestore path
+            function getCollectionPath(collectionName) {
+                // Using private data path for user's owned dashboard data
+                return `artifacts/${appId}/users/${userId}/${collectionName}`;
             }
 
-            async function deleteTaxi(id) {
-                if (!confirm("Delete this taxi?")) return;
-                await fetch("/api/taxis/" + id, { method: "DELETE" });
-                fetchTaxis();
+            // --- AUTHENTICATION & INITIALIZATION ---
+            async function initializeFirebase() {
+                try {
+                    const firebaseConfig = JSON.parse(__firebase_config);
+                    const app = initializeApp(firebaseConfig);
+                    db = getFirestore(app);
+                    auth = getAuth(app);
+
+                    // Sign in with custom token or anonymously
+                    const token =
+                        typeof __initial_auth_token !== "undefined"
+                            ? __initial_auth_token
+                            : null;
+                    if (token) {
+                        await signInWithCustomToken(auth, token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+
+                    onAuthStateChanged(auth, (user) => {
+                        if (user) {
+                            userId = user.uid;
+                            isAuthReady = true;
+                            document.getElementById(
+                                "user-id-display",
+                            ).textContent = `User ID: ${userId}`;
+                            // Start listeners only after auth is ready
+                            startFirestoreListeners();
+                        } else {
+                            // User is signed out (shouldn't happen with anonymous sign-in)
+                            userId = null;
+                            isAuthReady = false;
+                            document.getElementById(
+                                "user-id-display",
+                            ).textContent = "Authenticating...";
+                        }
+                    });
+                } catch (error) {
+                    console.error("Firebase initialization failed:", error);
+                    showNotification(`Setup failed: ${error.message}`, "error");
+                }
             }
 
-            taxiForm.addEventListener("submit", async (e) => {
-                e.preventDefault();
-                const data = {
-                    taxiId: document.getElementById("taxiId").value,
-                    name: document.getElementById("name").value,
+            function startFirestoreListeners() {
+                if (unsubscribeAds) unsubscribeAds();
+                if (unsubscribeDevices) unsubscribeDevices();
+
+                // Listen for Ad changes
+                const adsQuery = query(
+                    collection(db, getCollectionPath(AD_COLLECTION_NAME)),
+                );
+                unsubscribeAds = onSnapshot(
+                    adsQuery,
+                    (snapshot) => {
+                        const ads = snapshot.docs.map((doc) => ({
+                            id: doc.id,
+                            ...doc.data(),
+                            // Ensure dates are converted back to strings for consistency with old mock data format if needed
+                            valid_from:
+                                doc.data().valid_from?.toDate().toISOString() ||
+                                new Date().toISOString(),
+                            valid_to:
+                                doc.data().valid_to?.toDate().toISOString() ||
+                                null,
+                        }));
+                        renderAds(ads);
+                    },
+                    (error) => {
+                        console.error("Error fetching ads:", error);
+                        document.getElementById("ads-container").innerHTML =
+                            `<p style="color: var(--danger-color);">Error loading ads: ${error.message}</p>`;
+                    },
+                );
+
+                // Listen for Device changes
+                const devicesQuery = query(
+                    collection(db, getCollectionPath(DEVICE_COLLECTION_NAME)),
+                );
+                unsubscribeDevices = onSnapshot(
+                    devicesQuery,
+                    (snapshot) => {
+                        const devices = snapshot.docs.map((doc) => ({
+                            id: doc.id,
+                            ...doc.data(),
+                            lastSync:
+                                doc.data().lastSync?.toDate().toISOString() ||
+                                null,
+                        }));
+                        allDevices = devices; // Store for filtering
+                        renderDevices(devices);
+                    },
+                    (error) => {
+                        console.error("Error fetching devices:", error);
+                        document.getElementById("devices-container").innerHTML =
+                            `<p style="color: var(--danger-color);">Error loading devices: ${error.message}</p>`;
+                    },
+                );
+            }
+
+            // --- DEBOUNCE UTILITY ---
+            const debounce = (func, delay) => {
+                let timeoutId;
+                return (...args) => {
+                    clearTimeout(timeoutId);
+                    timeoutId = setTimeout(() => func.apply(this, args), delay);
                 };
-                await fetch("/api/taxis", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(data),
-                });
-                taxiForm.reset();
-                fetchTaxis();
-            });
+            };
 
-            fetchTaxis();
+            // --- NOTIFICATION / FEEDBACK (UNCHANGED) ---
+            const notificationBar = document.getElementById("notification-bar");
+
+            function showNotification(message, type = "success") {
+                let bgColorClass;
+                if (type === "success") bgColorClass = "bg-success";
+                else if (type === "error") bgColorClass = "bg-error";
+                else bgColorClass = "bg-info";
+
+                notificationBar.innerHTML = `
+                <div class="notification-content ${bgColorClass}">
+                    <span>${message}</span>
+                    <button onclick="hideNotification()" style="font-weight: 700; background: none; border: none; color: white; cursor: pointer;">&times;</button>
+                </div>
+            `;
+                notificationBar.style.transform = "translateY(0)";
+                setTimeout(hideNotification, 4000);
+            }
+
+            function hideNotification() {
+                notificationBar.style.transform = "translateY(-100%)";
+            }
+
+            // --- MODAL CONTROL (UNCHANGED) ---
+            window.openModal = (id) => {
+                document.getElementById(id).classList.remove("hidden");
+            };
+            window.closeModal = (id) => {
+                document.getElementById(id).classList.add("hidden");
+            };
+
+            // Custom Confirmation Logic (Replaces window.confirm)
+            window.showConfirmModal = (message, callback) => {
+                document.getElementById("confirm-message").innerText = message;
+                document.getElementById("confirm-yes").onclick = () => {
+                    closeModal("confirm-modal");
+                    callback(true);
+                };
+                document.getElementById("confirm-no").onclick = () => {
+                    closeModal("confirm-modal");
+                    callback(false);
+                };
+                openModal("confirm-modal");
+            };
+
+            // --- CLIPBOARD UTILITY ---
+            window.copyToClipboard = (elementId) => {
+                const element = document.getElementById(elementId);
+                const text = element.innerText;
+                try {
+                    // Use execCommand for broader iframe compatibility
+                    const textarea = document.createElement("textarea");
+                    textarea.value = text;
+                    document.body.appendChild(textarea);
+                    textarea.select();
+                    document.execCommand("copy");
+                    document.body.removeChild(textarea);
+                    showNotification("Copied to clipboard!", "info");
+                } catch (err) {
+                    console.error("Could not copy text: ", err);
+                    showNotification(
+                        "Could not copy key. Please select and copy manually.",
+                        "error",
+                    );
+                }
+            };
+
+            // --- TAB SWITCHING ---
+            window.switchTab = (tab) => {
+                document.getElementById("ads-section").classList.add("hidden");
+                document
+                    .getElementById("devices-section")
+                    .classList.add("hidden");
+                document
+                    .getElementById("tab-ads")
+                    .classList.remove("tab-button-active");
+                document
+                    .getElementById("tab-devices")
+                    .classList.remove("tab-button-active");
+
+                document
+                    .getElementById(`${tab}-section`)
+                    .classList.remove("hidden");
+                document
+                    .getElementById(`tab-${tab}`)
+                    .classList.add("tab-button-active");
+            };
+
+            // =======================================================
+            // ========== AD MANAGEMENT (CRUD) LOGIC =================
+            // =======================================================
+
+            const adContainer = document.getElementById("ads-container");
+
+            // Function to determine Ad status
+            function getAdStatus(ad) {
+                const now = Date.now();
+                // Firestore date objects might come back as Timestamps, so we use .toDate().getTime()
+                // In this specific code, they are converted to ISO strings by the onSnapshot listener, so Date.parse is safe.
+                const from = Date.parse(ad.valid_from);
+                const to = ad.valid_to ? Date.parse(ad.valid_to) : null;
+
+                if (to && to < now)
+                    return { status: "Expired", colorClass: "status-expired" };
+                if (from > now)
+                    return {
+                        status: "Scheduled",
+                        colorClass: "status-scheduled",
+                    };
+                return { status: "Active", colorClass: "status-active" };
+            }
+
+            function renderAds(ads) {
+                adContainer.innerHTML = "";
+                if (ads.length === 0) {
+                    adContainer.innerHTML =
+                        '<p class="header-subtitle" style="grid-column: 1 / -1;">No ads uploaded yet. Upload one to get started!</p>';
+                    return;
+                }
+
+                const dateOptions = {
+                    year: "numeric",
+                    month: "short",
+                    day: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                };
+
+                ads.forEach((ad) => {
+                    const { status, colorClass } = getAdStatus(ad);
+
+                    // Mock image/video URLs for demonstration
+                    const adUrl =
+                        ad.type === "video"
+                            ? "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4"
+                            : `https://placehold.co/400x200/${ad.color || "4f46e5"}/ffffff?text=${ad.title.substring(0, 15)}`;
+
+                    const mediaHtml =
+                        ad.type === "image"
+                            ? `<img src="${adUrl}" alt="${ad.title}" class="ad-media-container" onerror="this.src='https://placehold.co/400x200/1f2937/ffffff?text=Image+Missing'">`
+                            : `<video src="${adUrl}"
+                            controls
+                            autoplay
+                            muted
+                            playsinline
+                            loop
+                            class="ad-media-container"
+                            poster="https://placehold.co/400x200/1f2937/ffffff?text=Video+Ad"
+                            onerror="this.poster='https://placehold.co/400x200/1f2937/ffffff?text=Video+Missing'">
+                        </video>`;
+
+                    const adCard = `
+                    <div class="card" data-id="${ad.id}">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.75rem;">
+                            <h3 contenteditable="true" data-id="${ad.id}" data-field="title" class="editable-title" onblur="updateAd(this)">${ad.title}</h3>
+                            <span class="status-tag ${colorClass}">${status}</span>
+                        </div>
+
+                        ${mediaHtml}
+
+                        <div style="display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.875rem; color: #4b5563;">
+                            <div class="ad-meta-item">
+                                <span>Duration:</span>
+                                <div style="display: flex; align-items: center;">
+                                    <input type="number" value="${ad.duration}" data-id="${ad.id}" data-field="duration" min="1" class="input-inline" onchange="updateAd(this)">
+                                    <span style="margin-left: 0.25rem;">s</span>
+                                </div>
+                            </div>
+                            <div class="ad-meta-item">
+                                <span>Starts:</span>
+                                <span>${new Date(ad.valid_from).toLocaleDateString("en-US", dateOptions)}</span>
+                            </div>
+                            <div class="ad-meta-item">
+                                <span>Ends:</span>
+                                <span>${ad.valid_to ? new Date(ad.valid_to).toLocaleDateString("en-US", dateOptions) : "Never"}</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 0.5rem; margin-top: 0.5rem; border-top: 1px solid #e5e7eb;">
+                                <span style="font-size: 0.75rem; color: #9ca3af;">Campaign: ${ad.campaignId || "Global"}</span>
+                                <button onclick="deleteAd('${ad.id}')" class="btn-action-delete">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                    adContainer.innerHTML += adCard;
+                });
+            }
+
+            // Update single Ad field (used for inline editing) - NOW USES FIRESTORE
+            window.updateAd = debounce(async (element) => {
+                if (!isAuthReady) return;
+
+                const id = element.dataset.id;
+                const field = element.dataset.field;
+                let value =
+                    element.tagName === "INPUT"
+                        ? element.value
+                        : element.innerText;
+
+                const payload = {};
+                if (field === "duration") {
+                    payload.duration = parseInt(value, 10);
+                } else if (field === "title") {
+                    payload.title = value;
+                } else {
+                    return; // Ignore unknown fields
+                }
+
+                try {
+                    const adRef = doc(
+                        db,
+                        getCollectionPath(AD_COLLECTION_NAME),
+                        id,
+                    );
+                    await updateDoc(adRef, payload);
+
+                    element.classList.add("bg-highlight");
+                    setTimeout(
+                        () => element.classList.remove("bg-highlight"),
+                        500,
+                    );
+                    showNotification(
+                        `Ad ${field} updated successfully.`,
+                        "success",
+                    );
+                } catch (error) {
+                    console.error("Error updating Ad:", error);
+                    showNotification(
+                        `Error updating Ad: ${error.message}`,
+                        "error",
+                    );
+                }
+            }, 800);
+
+            // Handle Ad Upload Form Submission - NOW USES FIRESTORE
+            document
+                .getElementById("ad-upload-form")
+                .addEventListener("submit", async (e) => {
+                    e.preventDefault();
+                    if (!isAuthReady)
+                        return showNotification(
+                            "System not ready. Please wait for authentication.",
+                            "error",
+                        );
+
+                    const form = e.target;
+                    const formData = new FormData(form);
+
+                    // Simple check to determine media type from file input name
+                    const fileInput = form.elements["file"];
+                    const file = fileInput.files[0];
+
+                    const adData = {
+                        title: formData.get("title"),
+                        duration: parseInt(formData.get("duration"), 10),
+                        valid_from: new Date(formData.get("valid_from")),
+                        valid_to: formData.get("valid_to")
+                            ? new Date(formData.get("valid_to"))
+                            : null,
+                        // Mocking file upload and type determination
+                        type:
+                            file && file.type.startsWith("video")
+                                ? "video"
+                                : "image",
+                        color: Math.floor(Math.random() * 16777215).toString(
+                            16,
+                        ), // Mock color for placeholder
+                        campaignId: "Global",
+                        createdAt: serverTimestamp(),
+                    };
+
+                    try {
+                        const adCollectionRef = collection(
+                            db,
+                            getCollectionPath(AD_COLLECTION_NAME),
+                        );
+                        await addDoc(adCollectionRef, adData);
+
+                        showNotification(
+                            `Ad '${adData.title}' uploaded and scheduled.`,
+                            "success",
+                        );
+                        closeModal("upload-modal");
+                        form.reset();
+                    } catch (error) {
+                        console.error("Upload failed:", error);
+                        showNotification(
+                            `Upload failed: ${error.message}`,
+                            "error",
+                        );
+                    }
+                });
+
+            // Delete Ad - NOW USES FIRESTORE
+            window.deleteAd = async (id) => {
+                if (!isAuthReady)
+                    return showNotification(
+                        "System not ready. Please wait for authentication.",
+                        "error",
+                    );
+
+                showConfirmModal(
+                    "Are you sure you want to permanently delete this ad?",
+                    async (confirmed) => {
+                        if (!confirmed) return;
+                        try {
+                            const adRef = doc(
+                                db,
+                                getCollectionPath(AD_COLLECTION_NAME),
+                                id,
+                            );
+                            await deleteDoc(adRef);
+                            showNotification(
+                                "Ad deleted successfully.",
+                                "success",
+                            );
+                        } catch (error) {
+                            console.error("Error deleting Ad:", error);
+                            showNotification(
+                                `Error deleting Ad: ${error.message}`,
+                                "error",
+                            );
+                        }
+                    },
+                );
+            };
+
+            // =======================================================
+            // ========== DEVICE MANAGEMENT (CRUD) LOGIC =============
+            // =======================================================
+
+            const deviceContainer =
+                document.getElementById("devices-container");
+
+            // Helper to format time difference
+            function timeSince(dateString) {
+                if (!dateString) return "Never";
+                const date = new Date(dateString);
+                const seconds = Math.floor((new Date() - date) / 1000);
+                let interval = seconds / 31536000;
+                if (interval > 1) return Math.floor(interval) + " years ago";
+                interval = seconds / 2592000;
+                if (interval > 1) return Math.floor(interval) + " months ago";
+                interval = seconds / 86400;
+                if (interval > 1) return Math.floor(interval) + " days ago";
+                interval = seconds / 3600;
+                if (interval > 1) return Math.floor(interval) + " hours ago";
+                interval = seconds / 60;
+                if (interval > 1) return Math.floor(interval) + " mins ago";
+                return Math.floor(seconds) + " seconds ago";
+            }
+
+            function getDeviceStatus(device) {
+                const lastSync = device.lastSync
+                    ? new Date(device.lastSync)
+                    : null;
+                const now = new Date();
+                const syncAgeHours = lastSync
+                    ? (now - lastSync) / (1000 * 60 * 60)
+                    : Infinity;
+
+                if (device.status === "syncing")
+                    return { status: "Syncing", colorClass: "bg-syncing" };
+                if (!lastSync || syncAgeHours > 24)
+                    return {
+                        status: "Offline (Stale)",
+                        colorClass: "bg-offline",
+                    };
+                if (syncAgeHours > 4)
+                    return { status: "Stale Sync", colorClass: "bg-stale" };
+
+                return { status: "Online", colorClass: "bg-online" };
+            }
+
+            function renderDevices(devices) {
+                deviceContainer.innerHTML = "";
+                if (devices.length === 0) {
+                    deviceContainer.innerHTML =
+                        '<p class="header-subtitle" style="grid-column: 1 / -1;">No devices registered yet.</p>';
+                    return;
+                }
+
+                devices.forEach((device) => {
+                    const { status, colorClass } = getDeviceStatus(device);
+
+                    const deviceCard = `
+                    <div class="card" data-id="${device.id}">
+                        <div class="device-header">
+                            <span class="status-dot ${colorClass}"></span>
+                            <h3 class="text-lg font-bold text-gray-800">${device.name}</h3>
+                        </div>
+
+                        <p class="text-sm font-semibold text-gray-600 mb-2">${status}</p>
+
+                        <div style="display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.875rem; color: #4b5563;">
+                            <div class="ad-meta-item">
+                                <span>Device ID:</span>
+                                <span class="font-mono text-xs text-gray-500">${device.deviceId}</span>
+                            </div>
+                            <div class="ad-meta-item">
+                                <span>Last Sync:</span>
+                                <span>${timeSince(device.lastSync)}</span>
+                            </div>
+                            <div class="ad-meta-item">
+                                <span>Campaign:</span>
+                                <span>${device.assignedCampaign || "N/A"}</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 0.5rem; margin-top: 0.5rem; border-top: 1px solid #e5e7eb;">
+                                <button onclick="showApiKey('${device.apiKey}')" class="btn-action-sync">
+                                    <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2v5a2 2 0 01-2 2h-5a2 2 0 01-2-2V9a2 2 0 012-2h5z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14v1m0 0l-1-1m1 1l1-1"></path></svg>
+                                    Show API Key
+                                </button>
+                                <button onclick="deleteDevice('${device.id}')" class="btn-action-delete">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                    deviceContainer.innerHTML += deviceCard;
+                });
+            }
+
+            // Register Device Form Submission - NOW USES FIRESTORE
+            document
+                .getElementById("device-register-form")
+                .addEventListener("submit", async (e) => {
+                    e.preventDefault();
+                    if (!isAuthReady)
+                        return showNotification(
+                            "System not ready. Please wait for authentication.",
+                            "error",
+                        );
+
+                    const form = e.target;
+                    const formData = new FormData(form);
+
+                    // Generate unique IDs for the new device
+                    const newDeviceId =
+                        "DEV-" +
+                        Math.random()
+                            .toString(36)
+                            .substring(2, 8)
+                            .toUpperCase();
+                    const newApiKey = crypto.randomUUID();
+
+                    const deviceData = {
+                        name: formData.get("name"),
+                        assignedCampaign:
+                            formData.get("assignedCampaign") || null,
+                        deviceId: newDeviceId,
+                        apiKey: newApiKey,
+                        status: "online", // Assume online initially
+                        lastSync: serverTimestamp(),
+                        registeredAt: serverTimestamp(),
+                    };
+
+                    try {
+                        const deviceCollectionRef = collection(
+                            db,
+                            getCollectionPath(DEVICE_COLLECTION_NAME),
+                        );
+                        await addDoc(deviceCollectionRef, deviceData);
+
+                        closeModal("device-modal");
+                        form.reset();
+
+                        // Show API Key modal
+                        document.getElementById("display-api-key").textContent =
+                            newApiKey;
+                        openModal("apikey-modal");
+
+                        showNotification(
+                            `Device '${deviceData.name}' registered.`,
+                            "success",
+                        );
+                    } catch (error) {
+                        console.error("Registration failed:", error);
+                        showNotification(
+                            `Registration failed: ${error.message}`,
+                            "error",
+                        );
+                    }
+                });
+
+            // Delete Device - NOW USES FIRESTORE
+            window.deleteDevice = async (id) => {
+                if (!isAuthReady)
+                    return showNotification(
+                        "System not ready. Please wait for authentication.",
+                        "error",
+                    );
+
+                showConfirmModal(
+                    "Are you sure you want to decommission and delete this device record?",
+                    async (confirmed) => {
+                        if (!confirmed) return;
+                        try {
+                            const deviceRef = doc(
+                                db,
+                                getCollectionPath(DEVICE_COLLECTION_NAME),
+                                id,
+                            );
+                            await deleteDoc(deviceRef);
+                            showNotification(
+                                "Device decommissioned successfully.",
+                                "success",
+                            );
+                        } catch (error) {
+                            console.error("Error deleting Device:", error);
+                            showNotification(
+                                `Error deleting Device: ${error.message}`,
+                                "error",
+                            );
+                        }
+                    },
+                );
+            };
+
+            // Display API Key for existing device
+            window.showApiKey = (apiKey) => {
+                document.getElementById("display-api-key").textContent = apiKey;
+                openModal("apikey-modal");
+            };
+
+            // Device Search and Filter Logic
+            window.filterDevices = debounce(() => {
+                const searchTerm = document
+                    .getElementById("device-search")
+                    .value.toLowerCase();
+                const filteredDevices = allDevices.filter(
+                    (device) =>
+                        device.name.toLowerCase().includes(searchTerm) ||
+                        device.deviceId.toLowerCase().includes(searchTerm),
+                );
+                renderDevices(filteredDevices);
+            }, 300);
+
+            // --- START APPLICATION ---
+            initializeFirebase();
+            // Initial view is 'ads' tab, which is loaded via the onSnapshot listener after auth is ready.
         </script>
     </body>
 </html>

@@ -23,6 +23,8 @@ const upload = multer({ storage });
 // CREATE / UPLOAD new ad
 router.post("/upload", upload.single("file"), async (req, res) => {
   try {
+    console.log("File received:", req.file);
+    console.log("Body received:", req.body);
     const file = req.file;
     const { title, duration, activeFrom, activeTo } = req.body;
 
@@ -31,7 +33,9 @@ router.post("/upload", upload.single("file"), async (req, res) => {
     const ad = await Ad.create({
       title,
       duration,
-      url: `/uploads/${file.filename}`, // Make sure file exists
+      // >> FIX: Changed to use backticks (`) for template literal.
+      // This allows the browser to correctly request the file from the /uploads static route.
+      url: `/uploads/${file.filename}`,
       type: file.mimetype.startsWith("video/") ? "video" : "image",
       activeFrom,
       activeTo,

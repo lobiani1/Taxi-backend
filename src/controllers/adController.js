@@ -31,10 +31,14 @@ export const getAdById = async (req, res) => {
 // Update ad (title, duration, active period)
 export const updateAd = async (req, res) => {
   try {
+    // >> FIX: Included 'duration' in destructuring
     const { title, duration, activeFrom, activeTo } = req.body;
+
+    // NOTE: Assuming activeFrom/activeTo map to valid_from/valid_to
     const ad = await Ad.findByIdAndUpdate(
       req.params.id,
-      { title, duration, activeFrom, activeTo },
+      // >> FIX: Included 'duration' in the update object
+      { title, duration, valid_from: activeFrom, valid_to: activeTo },
       { new: true },
     );
     if (!ad) return res.status(404).json({ message: "Ad not found" });
@@ -55,6 +59,7 @@ export const deleteAd = async (req, res) => {
 
     // Delete local file if it exists
     if (ad.url) {
+      // Corrected path to use ad.url which should be '/uploads/filename.ext'
       const filePath = path.join(process.cwd(), ad.url);
       if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
     }

@@ -1,15 +1,27 @@
+// src/models/ad.js
 import mongoose from "mongoose";
 
 const adSchema = new mongoose.Schema(
   {
-    title: String,
-    filename: String,
+    // Core Media Fields
+    title: { type: String, required: true },
+    filename: { type: String, required: true, unique: true },
+    url: { type: String, required: true },
+    type: { type: String, enum: ["video", "image"], required: true },
     size: Number,
     sha256: String,
-    valid_from: Date,
-    valid_to: Date,
-    campaignId: String,
+    duration: { type: Number, required: true }, // Video length or image display time
     version: { type: Number, default: 1 },
+
+    // Scheduling and Campaign Fields
+    campaignId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Campaign",
+      default: null,
+    },
+    isGlobal: { type: Boolean, default: false },
+    valid_from: { type: Date, default: Date.now },
+    valid_to: { type: Date },
   },
   { timestamps: true },
 );
