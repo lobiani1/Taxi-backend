@@ -10,6 +10,7 @@ const debounce = (func, delay) => {
 // --- GLOBAL STATE & SETUP ---
 let currentTab = "ads";
 let allDevices = []; // Store devices for filtering
+let allAds = []; // **FIX: Global array to hold the live list of ads**
 
 // Mock API URLs (These are placeholders for your backend endpoints)
 const API_URLS = {
@@ -27,11 +28,11 @@ function showNotification(message, type = "success") {
   else bgColorClass = "bg-info";
 
   notificationBar.innerHTML = `
-                <div class="notification-content ${bgColorClass}">
-                    <span>${message}</span>
-                    <button onclick="hideNotification()" style="font-weight: 700; background: none; border: none; color: white; cursor: pointer;">&times;</button>
-                </div>
-            `;
+     <div class="notification-content ${bgColorClass}">
+         <span>${message}</span>
+         <button onclick="hideNotification()" style="font-weight: 700; background: none; border: none; color: white; cursor: pointer;">&times;</button>
+     </div>
+ `;
   notificationBar.style.transform = "translateY(0)";
   setTimeout(hideNotification, 4000);
 }
@@ -60,6 +61,21 @@ window.showConfirmModal = (message, callback) => {
     callback(false);
   };
   openModal("confirm-modal");
+};
+
+// Utility for copying to clipboard
+window.copyToClipboard = (elementId) => {
+  const element = document.getElementById(elementId);
+  if (element) {
+    navigator.clipboard
+      .writeText(element.innerText.trim())
+      .then(() => {
+        showNotification("API Key copied to clipboard!", "info");
+      })
+      .catch((err) => {
+        console.error("Could not copy text: ", err);
+      });
+  }
 };
 
 // --- TAB SWITCHING ---
@@ -92,15 +108,20 @@ function getAdStatus(ad) {
   if (to && to < now)
     return { status: "Expired", colorClass: "status-expired" };
   if (from > now)
-    return { status: "Scheduled", colorClass: "status-scheduled" };
+    return {
+      status: "Scheduled",
+      colorClass: "status-scheduled",
+    };
   return { status: "Active", colorClass: "status-active" };
 }
 
+// Function to fetch and initialize ads (called on load and tab switch)
 async function fetchAds() {
-  adContainer.innerHTML = '<p class="header-subtitle">Loading ad data...</p>';
+  adContainer.innerHTML =
+    '<p class="header-subtitle" style="grid-column: 1 / -1;">Loading ad data...</p>';
   try {
-    // Mocking the fetch
-    const ads = [
+    // Mocking the initial fetch data
+    const mockAds = [
       {
         _id: "a1",
         title: "Coffee Promo Spring (Video Test)",
@@ -137,12 +158,15 @@ async function fetchAds() {
     // Simulate network delay
     await new Promise((resolve) => setTimeout(resolve, 300));
 
-    renderAds(ads);
+    // **FIX: Populate the global state with the fetched data**
+    allAds = mockAds;
+    renderAds(allAds);
   } catch (error) {
     adContainer.innerHTML = `<p style="color: #ef4444;">Error loading ads: ${error.message}</p>`;
   }
 }
 
+// Function to dynamically render ads
 function renderAds(ads) {
   adContainer.innerHTML = "";
   if (ads.length === 0) {
@@ -154,22 +178,20 @@ function renderAds(ads) {
   ads.forEach((ad) => {
     const { status, colorClass } = getAdStatus(ad);
 
-    // *** FIX APPLIED HERE ***
     // Added autoplay, muted, playsinline, and loop to the video tag
     const mediaHtml =
       ad.type === "image"
         ? `<img src="${ad.url || "https://placehold.co/400x200/4f46e5/ffffff?text=Image+Ad"}" alt="${ad.title}" class="ad-media-container" onerror="this.src='https://placehold.co/400x200/1f2937/ffffff?text=Image+Missing'">`
         : `<video src="${ad.url}"
-                            controls
-                            autoplay
-                            muted
-                            playsinline
-                            loop
-                            class="ad-media-container"
-                            poster="https://placehold.co/400x200/1f2937/ffffff?text=Video+Ad"
-                            onerror="this.poster='https://placehold.co/400x200/1f2937/ffffff?text=Video+Missing'">
-                        </video>`;
-    // *** END FIX ***
+                 controls
+                 autoplay
+                 muted
+                 playsinline
+                 loop
+                 class="ad-media-container"
+                 poster="https://placehold.co/400x200/1f2937/ffffff?text=Video+Ad"
+                 onerror="this.poster='https://placehold.co/400x200/1f2937/ffffff?text=Video+Missing'">
+             </video>`;
 
     const dateOptions = {
       year: "numeric",
@@ -180,230 +202,239 @@ function renderAds(ads) {
     };
 
     const adCard = `
-                    <div class="card" data-id="${ad._id}">
-                        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.75rem;">
-                            <h3 contenteditable="true" data-id="${ad._id}" data-field="title" class="editable-title">${ad.title}</h3>
-                            <span class="status-tag ${colorClass}">${status}</span>
-                        </div>
+         <div class="card" data-id="${ad._id}">
+             <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.75rem;">
+                 <h3 contenteditable="true" data-id="${ad._id}" data-field="title" class="editable-title">${ad.title}</h3>
+                 <span class="status-tag ${colorClass}">${status}</span>
+             </div>
 
-                        ${mediaHtml}
+             ${mediaHtml}
 
-                        <div style="display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.875rem; color: #4b5563;">
-                            <div class="ad-meta-item">
-                                <span>Duration:</span>
-                                <div style="display: flex; align-items: center;">
-                                    <input type="number" value="${ad.duration}" data-id="${ad._id}" data-field="duration" min="1" class="input-inline" onchange="updateAd(this)">
-                                    <span style="margin-left: 0.25rem;">s</span>
-                                </div>
-                            </div>
-                            <div class="ad-meta-item">
-                                <span>Starts:</span>
-                                <span>${new Date(ad.valid_from).toLocaleDateString("en-US", dateOptions)}</span>
-                            </div>
-                            <div class="ad-meta-item">
-                                <span>Ends:</span>
-                                <span>${ad.valid_to ? new Date(ad.valid_to).toLocaleDateString("en-US", dateOptions) : "Never"}</span>
-                            </div>
-                            <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 0.5rem; margin-top: 0.5rem; border-top: 1px solid #e5e7eb;">
-                                <span style="font-size: 0.75rem; color: #9ca3af;">Campaign: ${ad.campaignId || "Global"}</span>
-                                <button onclick="deleteAd('${ad._id}')" class="btn-action-delete">
-                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                `;
-    adContainer.innerHTML += adCard;
+             <div style="display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.875rem; color: #4b5563;">
+                 <div class="ad-meta-item">
+                     <span>Duration:</span>
+                     <div style="display: flex; align-items: center;">
+                         <input type="number" value="${ad.duration}" data-id="${ad._id}" data-field="duration" min="1" class="input-inline" onchange="updateAd(this)">
+                         <span style="margin-left: 0.25rem;">s</span>
+                     </div>
+                 </div>
+                 <div class="ad-meta-item">
+                     <span>Starts:</span>
+                     <span>${new Date(ad.valid_from).toLocaleDateString("en-US", dateOptions)}</span>
+                 </div>
+                 <div class="ad-meta-item">
+                     <span>Ends:</span>
+                     <span>${ad.valid_to ? new Date(ad.valid_to).toLocaleDateString("en-US", dateOptions) : "Never"}</span>
+                 </div>
+                 <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 0.5rem; margin-top: 0.5rem; border-top: 1px solid #e5e7eb;">
+                     <span style="font-size: 0.75rem; color: #9ca3af;">Campaign: ${ad.campaignId || "Global"}</span>
+                     <button onclick="deleteAd('${ad._id}')" class="btn-action-delete">
+                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3m-4 0h9"></path></svg>
+                     </button>
+                 </div>
+             </div>
+         </div>
+         `;
+    adContainer.insertAdjacentHTML("beforeend", adCard);
   });
-  // Attach debounced event listeners for contenteditable
-  document
-    .querySelectorAll('#ads-container [contenteditable="true"]')
-    .forEach((element) => {
-      element.addEventListener(
-        "blur",
-        debounce(() => updateAd(element), 500),
-      );
-    });
 }
 
-// Update single Ad field (used for inline editing on duration/title)
-window.updateAd = async (element) => {
-  const id = element.dataset.id;
-  const field = element.dataset.field;
-  let value = element.tagName === "INPUT" ? element.value : element.innerText;
+// Function to handle Ad Upload
+async function uploadAd(event) {
+  event.preventDefault();
 
-  const payload = { [field]: value };
+  const form = event.target;
+  const formData = new FormData(form);
+  const fileInput = formData.get("file");
 
-  // Ensure duration is sent as a number
-  if (field === "duration") {
-    payload.duration = parseFloat(value);
-  }
+  // Construct a new ad object
+  const newAd = {
+    _id: "a" + Date.now(), // Mock ID
+    title: formData.get("title"),
+    // **FIX: Create a temporary object URL for client-side display**
+    url: URL.createObjectURL(fileInput),
+    type: fileInput.type.startsWith("video/") ? "video" : "image",
+    duration: parseInt(formData.get("duration")),
+    valid_from: formData.get("valid_from"),
+    valid_to: formData.get("valid_to") || null,
+    campaignId: "Uploaded", // Default campaign for new ads
+  };
 
+  // Simulate API call to upload data (POST request)
   try {
-    // Mocking update API call
-    console.log("Mock API PATCH:", `${API_URLS.ads}/${id}`, payload);
-    await new Promise((resolve) => setTimeout(resolve, 200));
-    // End Mock
+    // In a real app, you would use fetch(API_URLS.ads, { method: 'POST', body: formData })
+    await new Promise((resolve) => setTimeout(resolve, 500));
 
-    element.classList.add("bg-highlight");
-    setTimeout(() => element.classList.remove("bg-highlight"), 500);
-    showNotification(`Ad ${field} updated successfully.`, "success");
+    // **FIX: Update the global state with the new ad**
+    allAds.push(newAd);
+    // **FIX: Re-render the ad list**
+    renderAds(allAds);
+
+    closeModal("upload-modal");
+    form.reset();
+    showNotification(
+      `Ad "${newAd.title}" uploaded and scheduled successfully!`,
+    );
   } catch (error) {
-    showNotification(`Error updating Ad: ${error.message}`, "error");
+    showNotification(`Error uploading ad: ${error.message}`, "error");
   }
-};
+}
 
-// Handle Ad Upload Form Submission
-document
-  .getElementById("ad-upload-form")
-  .addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const form = e.target;
-    const formData = new FormData(form);
-
-    try {
-      // Mocking API call for file upload
-      console.log(
-        "Mock API POST: Uploading Ad",
-        Object.fromEntries(formData.entries()),
-      );
-
-      const mockAd = {
-        _id: `ad-${Date.now()}`,
-        title: formData.get("title"),
-        url: "https://placehold.co/400x200/6366f1/ffffff?text=New+Ad", // Mock URL
-        type:
-          formData.get("file").type &&
-          formData.get("file").type.startsWith("video")
-            ? "video"
-            : "image",
-        duration: formData.get("duration"),
-        valid_from: formData.get("valid_from"),
-        valid_to: formData.get("valid_to"),
-        campaignId: null, // Mock
-      };
-
-      // Simulate successful API response
-      await new Promise((resolve) => setTimeout(resolve, 500));
-
-      showNotification(
-        `Ad '${mockAd.title}' uploaded and scheduled.`,
-        "success",
-      );
-      closeModal("upload-modal");
-      form.reset();
-      fetchAds();
-    } catch (error) {
-      showNotification(`Upload failed: ${error.message}`, "error");
-    }
-  });
-
-// Delete Ad (Updated to use custom modal)
-window.deleteAd = async (id) => {
+// Function to handle Ad Deletion
+window.deleteAd = (adId) => {
   showConfirmModal(
-    "Are you sure you want to permanently delete this ad?",
+    "Are you sure you want to delete this ad? This cannot be undone.",
     async (confirmed) => {
-      if (!confirmed) return;
-      try {
-        // Mocking delete API call
-        console.log("Mock API DELETE:", `${API_URLS.ads}/${id}`);
-        await new Promise((resolve) => setTimeout(resolve, 200));
-        // End Mock
+      if (confirmed) {
+        const adTitle = allAds.find((ad) => ad._id === adId)?.title || adId;
+        try {
+          // Simulate API deletion (DELETE request)
+          // In a real app: await fetch(`${API_URLS.ads}/${adId}`, { method: 'DELETE' });
+          await new Promise((resolve) => setTimeout(resolve, 500));
 
-        // Visual feedback: remove card immediately
-        const card = document.querySelector(`.card[data-id="${id}"]`);
-        if (card) card.remove();
+          // **FIX: Filter the deleted item out of the global state array**
+          allAds = allAds.filter((ad) => ad._id !== adId);
+          // **FIX: Re-render the ad list**
+          renderAds(allAds);
 
-        showNotification("Ad deleted successfully.", "success");
-        fetchAds(); // Re-fetch to update the list count
-      } catch (error) {
-        showNotification(`Error deleting Ad: ${error.message}`, "error");
+          showNotification(`Ad "${adTitle}" deleted successfully.`, "error");
+        } catch (error) {
+          showNotification(`Error deleting ad: ${error.message}`, "error");
+        }
       }
     },
   );
 };
 
+// Function to handle inline title/duration updates (using Debounce)
+const updateAd = async (element) => {
+  const adId = element.dataset.id;
+  const field = element.dataset.field;
+  let value = element.value || element.innerText.trim();
+
+  if (field === "duration") {
+    value = parseInt(value);
+    if (isNaN(value) || value < 1) {
+      showNotification("Duration must be a positive number.", "error");
+      element.value = allAds.find((ad) => ad._id === adId)?.duration || 10;
+      return;
+    }
+  }
+
+  try {
+    // Simulate API Update (PUT/PATCH request)
+    // In a real app: await fetch(`${API_URLS.ads}/${adId}`, { method: 'PATCH', body: JSON.stringify({ [field]: value }) });
+    await new Promise((resolve) => setTimeout(resolve, 200));
+
+    // **FIX: Update the in-memory ad object in the global state**
+    const adIndex = allAds.findIndex((ad) => ad._id === adId);
+    if (adIndex > -1) {
+      allAds[adIndex][field] = value;
+    }
+
+    // Visual feedback
+    const card = element.closest(".card");
+    card.classList.add("bg-highlight");
+    setTimeout(() => card.classList.remove("bg-highlight"), 1000);
+    showNotification(`Ad ${field} updated!`);
+
+    // Re-render to update status if a date field was edited (though this template only allows title/duration inline editing)
+    if (field === "title") {
+      // Title change doesn't require a full re-render, but if status/dates were editable, we'd call renderAds(allAds);
+    }
+  } catch (error) {
+    showNotification(`Error updating ${field}: ${error.message}`, "error");
+  }
+};
+
+const debouncedAdUpdate = debounce((event) => {
+  const target = event.target;
+  if (
+    target.classList.contains("editable-title") ||
+    target.classList.contains("input-inline")
+  ) {
+    updateAd(target);
+  }
+}, 800);
+
 // =======================================================
-// ========== DEVICE MANAGEMENT (CRUD) LOGIC =============
+// ========== DEVICE MANAGEMENT LOGIC ====================
 // =======================================================
+// Device functions remain largely the same, but use 'allDevices'
 
 const deviceContainer = document.getElementById("devices-container");
 
-// Helper to format time difference
-function timeSince(date) {
-  if (!date) return "Never";
-  const seconds = Math.floor((new Date() - date) / 1000);
-  let interval = seconds / 31536000;
-  if (interval > 1) return Math.floor(interval) + " years ago";
-  interval = seconds / 2592000;
-  if (interval > 1) return Math.floor(interval) + " months ago";
-  interval = seconds / 86400;
-  if (interval > 1) return Math.floor(interval) + " days ago";
-  interval = seconds / 3600;
-  if (interval > 1) return Math.floor(interval) + " hours ago";
-  interval = seconds / 60;
-  if (interval > 1) return Math.floor(interval) + " mins ago";
-  return Math.floor(seconds) + " seconds ago";
+function getDeviceStatus() {
+  const statuses = ["online", "stale", "offline", "syncing"];
+  return statuses[Math.floor(Math.random() * statuses.length)];
 }
 
-function getDeviceStatus(device) {
-  const lastSync = device.lastSync ? new Date(device.lastSync) : null;
-  const now = new Date();
-  const syncAgeHours = lastSync
-    ? (now - lastSync) / (1000 * 60 * 60)
-    : Infinity;
+function renderDevices(devices) {
+  deviceContainer.innerHTML = "";
+  if (devices.length === 0) {
+    deviceContainer.innerHTML =
+      '<p class="header-subtitle" style="grid-column: 1 / -1;">No devices registered yet.</p>';
+    return;
+  }
 
-  if (device.status === "syncing")
-    return { status: "Syncing", colorClass: "bg-syncing" };
-  // Note: Mocking last sync times to test status logic:
-  if (!lastSync || syncAgeHours > 24)
-    return { status: "Offline (Stale)", colorClass: "bg-offline" }; // > 24 hours
-  if (syncAgeHours > 4) return { status: "Stale Sync", colorClass: "bg-stale" }; // > 4 hours
-
-  return { status: "Online", colorClass: "bg-online" }; // < 4 hours
+  devices.forEach((device) => {
+    const status = device.status || getDeviceStatus();
+    const statusClass = `bg-${status}`;
+    const cardHtml = `
+             <div class="card" data-id="${device.deviceId}">
+                 <div class="device-header">
+                     <span class="status-dot ${statusClass}"></span>
+                     <h3 class="text-lg font-semibold text-gray-800 capitalize">${status}</h3>
+                 </div>
+                 <p class="text-xl font-bold mb-2">${device.name}</p>
+                 <div style="font-size: 0.875rem; color: #4b5563;">
+                     <p class="truncate">ID: ${device.deviceId}</p>
+                     <p class="mb-3">Campaign: ${device.assignedCampaign || "None"}</p>
+                     <div class="flex justify-between items-center pt-2 border-t border-gray-100">
+                         <button onclick="syncDevice('${device.deviceId}')" class="btn-action-sync">
+                             <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.836 7.72l-1.554 1.555A4 4 0 0115 21H5a2 2 0 01-2-2v-1M4 20l-1-1m1-15l1-1m15 15l1 1M20 4v5h.582m-15.836-7.72l1.555-1.554A4 4 0 019 3h10a2 2 0 012 2v1"></path></svg>
+                             Force Sync
+                         </button>
+                         <button onclick="deleteDevice('${device.deviceId}')" class="btn-action-delete">Delete</button>
+                     </div>
+                 </div>
+             </div>
+         `;
+    deviceContainer.insertAdjacentHTML("beforeend", cardHtml);
+  });
 }
 
 async function fetchDevices() {
   deviceContainer.innerHTML =
-    '<p class="header-subtitle">Loading device data...</p>';
+    '<p class="header-subtitle" style="grid-column: 1 / -1;">Loading device data...</p>';
   try {
-    // Mocking the fetch
     const mockDevices = [
       {
-        _id: "d1",
-        name: "Taxi 101 (Downtown)",
-        deviceId: "RPi-ABC-123",
-        assignedCampaign: "Spring",
-        lastSync: new Date(Date.now() - 50 * 60 * 1000),
+        deviceId: "d1001",
+        name: "Taxi 105 (Airport)",
+        assignedCampaign: "Spring Promo",
         status: "online",
-      }, // 50 mins ago
+      },
       {
-        _id: "d2",
-        name: "Taxi 205 (Airport)",
-        deviceId: "RPi-DEF-456",
-        assignedCampaign: "Global",
-        lastSync: new Date(Date.now() - 6 * 60 * 60 * 1000),
-        status: "stale",
-      }, // 6 hours ago
-      {
-        _id: "d3",
-        name: "Taxi 099 (Uptown)",
-        deviceId: "RPi-GHI-789",
-        assignedCampaign: "Winter Holiday",
-        lastSync: new Date(Date.now() - 30 * 60 * 60 * 1000),
+        deviceId: "d1002",
+        name: "Bus 301 (Downtown)",
+        assignedCampaign: "Holiday Special",
         status: "offline",
-      }, // 30 hours ago
+      },
       {
-        _id: "d4",
-        name: "Taxi 310 (Maintenance)",
-        deviceId: "RPi-JKL-012",
+        deviceId: "d1003",
+        name: "Lobby Kiosk (HQ)",
         assignedCampaign: "Global",
-        lastSync: new Date(),
+        status: "stale",
+      },
+      {
+        deviceId: "d1004",
+        name: "Van 210 (South)",
+        assignedCampaign: "Spring Promo",
         status: "syncing",
-      }, // syncing now
+      },
     ];
 
-    // Simulate network delay
     await new Promise((resolve) => setTimeout(resolve, 300));
 
     allDevices = mockDevices;
@@ -413,176 +444,139 @@ async function fetchDevices() {
   }
 }
 
-function renderDevices(devicesToRender) {
-  deviceContainer.innerHTML = "";
-  if (devicesToRender.length === 0) {
-    deviceContainer.innerHTML =
-      '<p class="header-subtitle" style="grid-column: 1 / -1;">No taxi units registered yet.</p>';
-    return;
+async function registerDevice(event) {
+  event.preventDefault();
+  const form = event.target;
+  const formData = new FormData(form);
+
+  const newDeviceId = "d" + Math.floor(1000 + Math.random() * 9000);
+  const newApiKey =
+    "APIKEY-" +
+    btoa(newDeviceId + Date.now())
+      .replace(/=/g, "")
+      .substring(0, 15);
+
+  const newDevice = {
+    deviceId: newDeviceId,
+    name: formData.get("name"),
+    assignedCampaign: formData.get("assignedCampaign"),
+    status: "online", // New devices are instantly online
+    apiKey: newApiKey,
+  };
+
+  try {
+    // Simulate API registration
+    await new Promise((resolve) => setTimeout(resolve, 500));
+
+    // **FIX: Update the global state with the new device**
+    allDevices.push(newDevice);
+    // **FIX: Re-render the device list**
+    renderDevices(allDevices);
+
+    closeModal("device-modal");
+    form.reset();
+
+    document.getElementById("display-api-key").innerText = newApiKey;
+    openModal("apikey-modal");
+  } catch (error) {
+    showNotification(`Error registering device: ${error.message}`, "error");
   }
-
-  devicesToRender.forEach((device) => {
-    const { status, colorClass } = getDeviceStatus(device);
-
-    const deviceCard = `
-                    <div class="card" data-id="${device._id}">
-                        <div class="device-header">
-                            <span class="status-dot ${colorClass}"></span>
-                            <h3 class="editable-title" style="font-size: 1.25rem;">${device.name}</h3>
-                        </div>
-
-                        <div style="display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.875rem; color: #4b5563;">
-                            <div class="ad-meta-item" style="border-bottom: 1px solid #e5e7eb; padding-bottom: 0.5rem;">
-                                <span style="font-weight: 500;">Status:</span>
-                                <span style="font-weight: 600;">${status}</span>
-                            </div>
-                            <div class="ad-meta-item">
-                                <span style="font-weight: 500;">Device ID:</span>
-                                <code style="font-size: 0.75rem; color: #6b7280;">${device.deviceId}</code>
-                            </div>
-                            <div class="ad-meta-item">
-                                <span style="font-weight: 500;">Last Sync:</span>
-                                <span>${timeSince(device.lastSync)}</span>
-                            </div>
-                            <div class="ad-meta-item">
-                                <span style="font-weight: 500;">Content:</span>
-                                <span style="color: #4f46e5; font-weight: 500;">${device.assignedCampaign || "Global"}</span>
-                            </div>
-                        </div>
-
-                        <div style="margin-top: 1rem; display: flex; justify-content: space-between; align-items: center; padding-top: 0.75rem; border-top: 1px solid #e5e7eb;">
-                            <button onclick="triggerSync('${device._id}', '${device.name}')" class="btn-action-sync">
-                                <svg class="w-4 h-4" style="margin-right: 0.25rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2.138M15 11l-3 3-3-3"></path></svg>
-                                Force Sync
-                            </button>
-                            <button onclick="deleteDevice('${device._id}')" class="btn-action-delete">
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                            </button>
-                        </div>
-                    </div>
-                `;
-    deviceContainer.innerHTML += deviceCard;
-  });
 }
 
-// Handle Device Registration Form
-document
-  .getElementById("device-register-form")
-  .addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const form = e.target;
-    const formData = new FormData(form);
-    const data = Object.fromEntries(formData.entries());
-
-    try {
-      // Mocking registration API call
-      const newDeviceId = `RPi-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
-      const mockApiKey = `${newDeviceId}-${Date.now()}`;
-      console.log("Mock API POST: Registering Device", data);
-      await new Promise((resolve) => setTimeout(resolve, 500));
-
-      const newDevice = {
-        ...data,
-        _id: `d-${Date.now()}`,
-        deviceId: newDeviceId,
-        apiKey: mockApiKey,
-      };
-      // End Mock
-
-      closeModal("device-modal");
-      form.reset();
-
-      // Show API Key feedback modal
-      document.getElementById("display-api-key").innerText = newDevice.apiKey;
-      openModal("apikey-modal");
-
-      showNotification(
-        `Taxi '${newDevice.name}' registered successfully.`,
-        "success",
-      );
-      fetchDevices();
-    } catch (error) {
-      showNotification(`Registration failed: ${error.message}`, "error");
-    }
-  });
-
-// Delete Device (Updated to use custom modal)
-window.deleteDevice = async (id) => {
+window.deleteDevice = (deviceId) => {
   showConfirmModal(
-    "WARNING: Deleting this device will permanently remove it from the network. Continue?",
+    "Are you sure you want to deregister this device? This will break its connection.",
     async (confirmed) => {
-      if (!confirmed) return;
-      try {
-        // Mocking delete API call
-        console.log("Mock API DELETE:", `${API_URLS.devices}/${id}`);
-        await new Promise((resolve) => setTimeout(resolve, 200));
-        // End Mock
+      if (confirmed) {
+        const deviceName =
+          allDevices.find((d) => d.deviceId === deviceId)?.name || deviceId;
+        try {
+          // Simulate API deletion
+          await new Promise((resolve) => setTimeout(resolve, 500));
 
-        const card = document.querySelector(`.card[data-id="${id}"]`);
-        if (card) card.remove();
+          // **FIX: Filter the deleted item out of the global state array**
+          allDevices = allDevices.filter((d) => d.deviceId !== deviceId);
+          // **FIX: Re-render the device list**
+          renderDevices(allDevices);
 
-        showNotification("Device deleted successfully.", "success");
-        fetchDevices();
-      } catch (error) {
-        showNotification(`Error deleting device: ${error.message}`, "error");
+          showNotification(
+            `Device "${deviceName}" deregistered successfully.`,
+            "error",
+          );
+        } catch (error) {
+          showNotification(
+            `Error deregistering device: ${error.message}`,
+            "error",
+          );
+        }
       }
     },
   );
 };
 
-// Trigger Sync for a specific device
-window.triggerSync = async (id, name) => {
+window.syncDevice = async (deviceId) => {
+  const deviceCard = document.querySelector(`.card[data-id="${deviceId}"]`);
+  if (!deviceCard) return;
+
+  const originalStatusElement = deviceCard.querySelector(".device-header h3");
+  const originalStatus = originalStatusElement.innerText;
+  const originalStatusClass = deviceCard.querySelector(".status-dot").className;
+
+  deviceCard.querySelector(".status-dot").className = "status-dot bg-syncing";
+  originalStatusElement.innerText = "Syncing...";
+
   try {
-    // Mocking trigger sync API call
-    console.log(
-      "Mock API POST: Triggering Sync for:",
-      `${API_URLS.devices}/trigger-sync/${id}`,
-    );
-    await new Promise((resolve) => setTimeout(resolve, 200));
-    // End Mock
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+
+    // Update state to online/synced after mock sync
+    const deviceIndex = allDevices.findIndex((d) => d.deviceId === deviceId);
+    if (deviceIndex > -1) {
+      allDevices[deviceIndex].status = "online";
+    }
+
+    // Re-render only the affected card or the entire list if needed.
+    // For simplicity and immediate visual change, we'll update the elements directly here.
+    deviceCard.querySelector(".status-dot").className = "status-dot bg-online";
+    originalStatusElement.innerText = "Online";
 
     showNotification(
-      `Manual sync successfully triggered for ${name}.`,
-      "success",
+      `Sync command sent to ${deviceId}. Status updated to Online.`,
     );
-    fetchDevices();
   } catch (error) {
-    showNotification(`Failed to trigger sync for ${name}.`, "error");
+    // Revert visual state on failure
+    deviceCard.querySelector(".status-dot").className = originalStatusClass;
+    originalStatusElement.innerText = originalStatus;
+    showNotification(`Failed to send sync command to ${deviceId}.`, "error");
   }
 };
 
-// Device Filtering
-window.filterDevices = () => {
+function filterDevices() {
   const searchTerm = document
     .getElementById("device-search")
     .value.toLowerCase();
-  const filteredDevices = allDevices.filter(
+  const filtered = allDevices.filter(
     (device) =>
       device.name.toLowerCase().includes(searchTerm) ||
       device.deviceId.toLowerCase().includes(searchTerm),
   );
-  renderDevices(filteredDevices);
-};
-
-// --- GENERAL UTILITY ---
-function copyToClipboard(elementId) {
-  const key = document.getElementById(elementId).innerText;
-  try {
-    // Use document.execCommand for better iframe compatibility
-    const textarea = document.createElement("textarea");
-    textarea.value = key;
-    document.body.appendChild(textarea);
-    textarea.select();
-    document.execCommand("copy");
-    document.body.removeChild(textarea);
-    showNotification("API Key copied to clipboard!", "info");
-  } catch (err) {
-    showNotification("Could not copy API key.", "error");
-  }
+  renderDevices(filtered);
 }
-window.copyToClipboard = copyToClipboard; // Expose globally for HTML onclick
 
 // --- INITIALIZATION ---
 window.onload = () => {
-  switchTab("ads"); // Start on the Ad Management tab
+  fetchAds();
+  fetchDevices();
+
+  // Attach event listeners for Ad Management
+  document
+    .getElementById("ad-upload-form")
+    .addEventListener("submit", uploadAd);
+
+  // Attach event listeners for live input updates on ads
+  adContainer.addEventListener("input", debouncedAdUpdate);
+
+  // Attach event listeners for Device Registration
+  document
+    .getElementById("device-register-form")
+    .addEventListener("submit", registerDevice);
 };
