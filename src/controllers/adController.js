@@ -1,9 +1,11 @@
 // src/controllers/adController.js
 import Ad from "../models/Ad.js";
+import Taxi from "../models/Taxi.js";
+import Device from "../models/Device.js";
 import fs from "fs";
 import path from "path";
 
-// Get all ads
+// GET all ads
 export const getAllAds = async (req, res) => {
   try {
     const ads = await Ad.find().sort({ createdAt: -1 });
@@ -16,7 +18,7 @@ export const getAllAds = async (req, res) => {
   }
 };
 
-// Get single ad
+// GET single ad
 export const getAdById = async (req, res) => {
   try {
     const ad = await Ad.findById(req.params.id);
@@ -28,17 +30,13 @@ export const getAdById = async (req, res) => {
   }
 };
 
-// Update ad (title, duration, active period)
+// UPDATE ad
 export const updateAd = async (req, res) => {
   try {
-    // >> FIX: Included 'duration' in destructuring
-    const { title, duration, activeFrom, activeTo } = req.body;
-
-    // NOTE: Assuming activeFrom/activeTo map to valid_from/valid_to
+    const { title, duration, valid_from, valid_to, status } = req.body;
     const ad = await Ad.findByIdAndUpdate(
       req.params.id,
-      // >> FIX: Included 'duration' in the update object
-      { title, duration, valid_from: activeFrom, valid_to: activeTo },
+      { title, duration, valid_from, valid_to, status },
       { new: true },
     );
     if (!ad) return res.status(404).json({ message: "Ad not found" });
@@ -51,15 +49,14 @@ export const updateAd = async (req, res) => {
   }
 };
 
-// Delete ad
+// DELETE ad
 export const deleteAd = async (req, res) => {
   try {
     const ad = await Ad.findById(req.params.id);
     if (!ad) return res.status(404).json({ message: "Ad not found" });
 
-    // Delete local file if it exists
+    // Delete file from local storage
     if (ad.url) {
-      // Corrected path to use ad.url which should be '/uploads/filename.ext'
       const filePath = path.join(process.cwd(), ad.url);
       if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
     }
@@ -71,5 +68,34 @@ export const deleteAd = async (req, res) => {
     res
       .status(500)
       .json({ message: "Failed to delete ad", error: err.message });
+  }
+};
+
+// ASSIGN ad to taxi (applies to all taxi devices)
+export const assignAdToTaxi = async (req, res) => {
+  try {
+    const { adId, taxiId } = req.body;
+
+    const taxi = await Taxi.findById(taxiId).populate("devices");
+    if (!taxi) return res.status(404).json({ message: "Taxi not found" });
+
+    // Assign taxi & its devices to ad
+    const ad = await Ad.findByIdAndUpdate(
+      adId,
+      {
+        $addToSet: {
+          assignedTaxis: taxi._id,
+          assignedDevices: { $each: taxi.devices.map((d) => d._id) },
+        },
+      },
+      { new: true },
+    );
+
+    res.json({ message: "Ad assigned to taxi successfully", ad });
+  } catch (err) {
+    console.error(err);
+    res
+      .status(500)
+      .json({ message: "Failed to assign ad", error: err.message });
   }
 };

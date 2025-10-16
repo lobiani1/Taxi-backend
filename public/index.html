@@ -19,7 +19,7 @@
                 Ad Network Management
             </h1>
             <p class="header-subtitle text-lg">
-                Manage creative assets and monitor device fleet health.
+                Manage creative assets, device fleet, and taxi vehicles.
             </p>
 
             <div class="flex border-b border-gray-300 mb-6">
@@ -36,6 +36,13 @@
                     onclick="switchTab('devices')"
                 >
                     Device Fleet
+                </div>
+                <div
+                    id="tab-taxis"
+                    class="tab-button"
+                    onclick="switchTab('taxis')"
+                >
+                    Taxi Fleet
                 </div>
             </div>
 
@@ -84,7 +91,7 @@
                             class="p-2 border border-gray-300 rounded-lg shadow-sm focus:border-indigo-500 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
                         />
                         <button
-                            onclick="openModal('device-modal')"
+                            onclick="openDeviceModal()"
                             class="btn-primary flex items-center"
                         >
                             <svg
@@ -107,6 +114,41 @@
                 </div>
                 <div id="devices-container" class="grid-container"></div>
             </section>
+
+            <section id="taxis-section" class="hidden">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-2xl font-semibold text-gray-800">
+                        Managed Taxis
+                    </h2>
+                    <button
+                        onclick="openTaxiModal()"
+                        class="btn-primary flex items-center"
+                    >
+                        <svg
+                            class="w-5 h-5 mr-1"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                            xmlns="http://www.w3.org/2000/svg"
+                        >
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                d="M12 4v16m8-8H4"
+                            ></path>
+                        </svg>
+                        Register New Taxi
+                    </button>
+                </div>
+                <div id="taxis-container" class="grid-container">
+                    <div
+                        class="bg-gray-50 p-6 rounded-lg shadow-inner text-center text-gray-500"
+                    >
+                        Loading taxis...
+                    </div>
+                </div>
+            </section>
         </div>
 
         <div id="upload-modal" class="modal-overlay hidden">
@@ -114,7 +156,13 @@
                 <h3 class="text-xl font-bold mb-4 text-gray-800">
                     Upload New Ad Creative
                 </h3>
-                <form id="ad-upload-form" class="space-y-4">
+                <form
+                    id="ad-upload-form"
+                    action="/api/ads/upload"
+                    method="POST"
+                    enctype="multipart/form-data"
+                    class="space-y-4"
+                >
                     <label class="block">
                         <span class="text-gray-700">Ad Title</span>
                         <input
@@ -192,34 +240,43 @@
 
         <div id="device-modal" class="modal-overlay hidden">
             <div class="modal-content">
-                <h3 class="text-xl font-bold mb-4 text-gray-800">
+                <h3
+                    id="device-modal-title"
+                    class="text-xl font-bold mb-4 text-gray-800"
+                >
                     Register New Device
                 </h3>
-                <form id="device-register-form" class="space-y-4">
+                <form id="device-form" class="space-y-4">
+                    <input type="hidden" id="device-id" name="id" value="" />
+
                     <label class="block">
-                        <span class="text-gray-700">Device Name/Location</span>
+                        <span class="text-gray-700">Device Serial Number</span>
                         <input
                             type="text"
-                            name="name"
+                            id="device-serial"
+                            name="deviceSerial"
                             required
-                            placeholder="e.g., Taxi 105 (Airport)"
+                            placeholder="e.g., SN-A1B2C3D4E5"
                             class="w-full mt-1 p-2 border border-gray-300 rounded-md"
                         />
                     </label>
                     <label class="block">
-                        <span class="text-gray-700"
-                            >Assigned Campaign (Optional)</span
+                        <span class="text-gray-700">Assign Taxi</span>
+                        <select
+                            id="device-taxi-id"
+                            name="taxiId"
+                            required
+                            class="w-full mt-1 p-2 border border-gray-300 rounded-md bg-white"
                         >
-                        <input
-                            type="text"
-                            name="assignedCampaign"
-                            placeholder="e.g., Spring Promo"
-                            class="w-full mt-1 p-2 border border-gray-300 rounded-md"
-                        />
+                            <option value="" disabled selected>
+                                Loading Taxis...
+                            </option>
+                        </select>
                     </label>
+
                     <p class="text-sm text-gray-500 pt-2">
-                        Upon registration, a unique Device ID and API Key will
-                        be generated for the physical unit.
+                        Upon registration, a unique Auth Token will be generated
+                        for the physical unit.
                     </p>
                     <div class="flex justify-end gap-3 mt-6">
                         <button
@@ -229,11 +286,16 @@
                         >
                             Cancel
                         </button>
-                        <button type="submit" class="btn-primary">
+                        <button
+                            type="submit"
+                            id="device-submit-button"
+                            class="btn-primary"
+                        >
                             Register Device
                         </button>
                     </div>
                 </form>
+
                 <button
                     onclick="closeModal('device-modal')"
                     class="absolute top-3 right-3 text-gray-500 hover:text-gray-800"
@@ -243,67 +305,85 @@
             </div>
         </div>
 
-        <div id="apikey-modal" class="modal-overlay hidden">
-            <div class="modal-content text-center">
-                <h3 class="text-xl font-bold mb-4 text-green-600">
-                    Device Registered Successfully!
-                </h3>
-                <p class="text-gray-700 mb-4">
-                    Please save the following **API Key**. It is required for
-                    the physical device to connect and sync content.
-                </p>
-                <div
-                    class="bg-gray-100 p-4 rounded-lg flex justify-between items-center mb-6"
-                >
-                    <code
-                        id="display-api-key"
-                        class="text-sm break-all font-mono text-gray-800 font-bold"
-                        >API_KEY_GOES_HERE</code
-                    >
-                    <button
-                        onclick="copyToClipboard('display-api-key')"
-                        class="text-indigo-600 hover:text-indigo-800 transition"
-                    >
-                        Copy
-                    </button>
-                </div>
-                <button
-                    type="button"
-                    onclick="closeModal('apikey-modal')"
-                    class="btn-primary w-full"
-                >
-                    Got It
-                </button>
-                <button
-                    onclick="closeModal('apikey-modal')"
-                    class="absolute top-3 right-3 text-gray-500 hover:text-gray-800"
-                >
-                    &times;
-                </button>
-            </div>
-        </div>
+        <div id="apikey-modal" class="modal-overlay hidden"></div>
 
-        <div id="confirm-modal" class="modal-overlay hidden">
+        <div id="confirm-modal" class="modal-overlay hidden"></div>
+
+        <div id="taxi-modal" class="modal-overlay hidden">
             <div class="modal-content">
-                <h3 class="text-xl font-bold mb-4 text-red-600">
-                    Confirm Action
+                <h3
+                    id="taxi-modal-title"
+                    class="text-xl font-bold mb-4 text-gray-800"
+                >
+                    Register New Taxi
                 </h3>
-                <p id="confirm-message" class="text-gray-700 mb-6">
-                    Are you sure you want to proceed?
-                </p>
-                <div class="flex justify-end gap-3">
-                    <button id="confirm-no" class="btn-secondary">
-                        Cancel
-                    </button>
-                    <button
-                        id="confirm-yes"
-                        class="px-4 py-2 bg-red-500 text-white rounded-md font-semibold hover:bg-red-600 transition"
-                    >
-                        Confirm
-                    </button>
-                </div>
+                <form id="taxi-form" class="space-y-4">
+                    <input type="hidden" id="taxi-id" name="id" />
+
+                    <label class="block">
+                        <span class="text-gray-700">Plate Number</span>
+                        <input
+                            type="text"
+                            id="taxi-plate-number"
+                            name="plateNumber"
+                            required
+                            placeholder="e.g., ABC 123"
+                            class="w-full mt-1 p-2 border border-gray-300 rounded-md"
+                        />
+                    </label>
+                    <label class="block">
+                        <span class="text-gray-700">Model</span>
+                        <input
+                            type="text"
+                            id="taxi-model"
+                            name="model"
+                            required
+                            placeholder="e.g., Toyota Camry"
+                            class="w-full mt-1 p-2 border border-gray-300 rounded-md"
+                        />
+                    </label>
+                    <label class="block">
+                        <span class="text-gray-700">Driver Name</span>
+                        <input
+                            type="text"
+                            id="taxi-driver-name"
+                            name="driverName"
+                            required
+                            placeholder="e.g., Jane Doe"
+                            class="w-full mt-1 p-2 border border-gray-300 rounded-md"
+                        />
+                    </label>
+                    <label class="block">
+                        <span class="text-gray-700">City/Location</span>
+                        <input
+                            type="text"
+                            id="taxi-city"
+                            name="city"
+                            placeholder="e.g., New York"
+                            class="w-full mt-1 p-2 border border-gray-300 rounded-md"
+                        />
+                    </label>
+
+                    <div class="flex justify-end gap-3 pt-6">
+                        <button
+                            type="button"
+                            onclick="closeModal('taxi-modal')"
+                            class="btn-secondary"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            id="taxi-submit-button"
+                            type="submit"
+                            class="btn-primary"
+                        >
+                            Register Taxi
+                        </button>
+                    </div>
+                </form>
+
                 <button
-                    onclick="closeModal('confirm-modal')"
+                    onclick="closeModal('taxi-modal')"
                     class="absolute top-3 right-3 text-gray-500 hover:text-gray-800"
                 >
                     &times;
@@ -312,5 +392,7 @@
         </div>
 
         <script src="/js/main.js"></script>
+        <script src="/js/taxiManager.js"></script>
+        <script src="/js/deviceManager.js"></script>
     </body>
 </html>

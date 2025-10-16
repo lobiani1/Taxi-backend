@@ -1,22 +1,25 @@
-// models/taxi.js
-
+// src/models/Taxi.js
 import mongoose from "mongoose";
 
 const taxiSchema = new mongoose.Schema(
   {
-    taxiId: { type: String, required: true, unique: true }, // The unique ID for the Pi
-    name: String,
-    // --- Sync/Assignment fields ---
-    assignedCampaigns: [
-      { type: mongoose.Schema.Types.ObjectId, ref: "Campaign" },
+    plateNumber: { type: String, required: true, unique: true },
+    model: { type: String, required: true },
+    driverName: { type: String, required: true },
+    devices: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Device",
+      },
     ],
-    lastSyncAt: { type: Date, default: null }, // Critical for monitoring
-    lastSyncStatus: String,
-    version: { type: Number, default: 1 },
+    status: {
+      type: String,
+      enum: ["active", "inactive", "maintenance"],
+      default: "active",
+    },
+    city: { type: String },
   },
-  { timestamps: true },
+  { timestamps: true }, // adds createdAt & updatedAt automatically
 );
 
 export default mongoose.model("Taxi", taxiSchema);
-
-// NOTE: You'll also need to create a 'Campaign' model.

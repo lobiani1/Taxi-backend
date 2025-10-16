@@ -1,92 +1,127 @@
-// src/routes/deviceRoutes.js (MOCK)
-import express from "express";
-// Note: In a real app, replace mockData with database operations.
+import Device from "../models/Device.js";
+import Taxi from "../models/Taxi.js";
+import crypto from "crypto";
 
-const router = express.Router();
-
-// Mock in-memory data for demonstration (Replace with MongoDB in production)
-let devices = [
-  {
-    _id: "dev123",
-    deviceId: "RPi-A001",
-    name: "Taxi 001",
-    apiKey: "SEC-A001",
-    status: "online",
-    lastSync: new Date(Date.now() - 60000 * 5),
-    assignedCampaign: "Summer Promo",
-  },
-  {
-    _id: "dev456",
-    deviceId: "RPi-B002",
-    name: "Taxi 002",
-    apiKey: "SEC-B002",
-    status: "offline",
-    lastSync: new Date(Date.now() - 60000 * 60 * 10),
-    assignedCampaign: "Global Feed",
-  },
-  {
-    _id: "dev789",
-    deviceId: "RPi-C003",
-    name: "Taxi 003",
-    apiKey: "SEC-C003",
-    status: "syncing",
-    lastSync: new Date(Date.now() - 60000 * 1),
-    assignedCampaign: "Summer Promo",
-  },
-];
-
-router.get("/", (req, res) => {
-  res.json(devices);
-});
-
-router.post("/", (req, res) => {
-  const newDevice = {
-    _id: `dev${Math.floor(Math.random() * 1000)}`,
-    deviceId: req.body.deviceId,
-    name: req.body.name,
-    apiKey: `SEC-${Math.random().toString(36).substring(2, 8).toUpperCase()}`, // Simulated key generation
-    status: "offline",
-    lastSync: null,
-    assignedCampaign: req.body.assignedCampaign || "None",
-  };
-  devices.push(newDevice);
-  res.status(201).json(newDevice);
-});
-
-router.patch("/:id", (req, res) => {
-  const { id } = req.params;
-  const updates = req.body;
-  const deviceIndex = devices.findIndex((d) => d._id === id);
-
-  if (deviceIndex !== -1) {
-    devices[deviceIndex] = { ...devices[deviceIndex], ...updates };
-    res.json(devices[deviceIndex]);
-  } else {
-    res.status(404).json({ message: "Device not found" });
+// GET all devices
+export const getDevices = async (req, res) => {
+  try {
+    const devices = await Device.find()
+      .sort({ createdAt: -1 })
+      .populate("taxi");
+    res.json(devices);
+  } catch (err) {
+    console.error(err);
+    res
+      .status(500)
+      .json({ message: "Failed to fetch devices", error: err.message });
   }
-});
+};
 
-router.delete("/:id", (req, res) => {
-  const initialLength = devices.length;
-  devices = devices.filter((d) => d._id !== req.params.id);
-  if (devices.length < initialLength) {
-    res.status(204).send();
-  } else {
-    res.status(404).json({ message: "Device not found" });
+// POST / create new device
+export const createDevice = async (req, res) => {
+  try {
+    const { deviceSerial, taxiId } = req.body;
+    if (!deviceSerial || !taxiId)
+      return res
+        .status(400)
+        .json({ message: "deviceSerial and taxiId are required" });
+
+    // 1. Check if the taxi exists (Crucial validation)
+    const taxi = await Taxi.findById(taxiId);
+    if (!taxi) {
+      return res.status(404).json({ message: "Assigned Taxi not found" });
+    }
+
+    // 2. Generate auth token
+    const authToken = crypto.randomBytes(16).toString("hex");
+
+    const newDevice = await Device.create({
+      deviceSerial,
+      taxi: taxiId,
+      authToken,
+      status: "offline",
+    });
+
+    // 3. Add device to Taxi.devices (and save the updated taxi document for later use)
+    taxi.devices.addToSet(newDevice._id);
+    await taxi.save();
+
+    // 4. Populate the taxi field on the newly created device before sending the response
+    const deviceWithTaxi = await newDevice.populate("taxi");
+
+    // NOTE: Returns deviceWithTaxi, which includes the sensitive authToken.
+    // This is generally acceptable *only* on creation for the user to see the key.
+    res.status(201).json(deviceWithTaxi);
+  } catch (err) {
+    // ... (error handling)
+    // Check for duplicate key error (11000) for deviceSerial
+    if (err.code === 11000) {
+      return res
+        .status(409)
+        .json({ message: "Device with this serial number already exists." });
+    }
+    console.error(err);
+    res
+      .status(500)
+      .json({ message: "Failed to create device", error: err.message });
   }
-});
+};
 
-// Mock endpoint for RPi trigger (e.g., Force Sync from Dashboard)
-router.post("/trigger-sync/:id", (req, res) => {
-  // In a real system, this would send an MQTT/Websocket message to the RPi
-  const device = devices.find((d) => d._id === req.params.id);
-  if (device) {
-    console.log(`[SIMULATED] Triggering sync for ${device.name}`);
-    device.status = "syncing"; // Simulate status change
-    res.json({ message: `Sync triggered for ${device.name}` });
-  } else {
-    res.status(404).json({ message: "Device not found" });
+// PATCH / update device
+export const updateDevice = async (req, res) => {
+  try {
+    const updates = req.body;
+
+    // If taxi changes, update both old and new taxi
+    if (updates.taxi) {
+      const device = await Device.findById(req.params.id);
+      if (!device) return res.status(404).json({ message: "Device not found" });
+
+      if (device.taxi && device.taxi.toString() !== updates.taxi) {
+        await Taxi.findByIdAndUpdate(device.taxi, {
+          $pull: { devices: device._id },
+        });
+      }
+
+      await Taxi.findByIdAndUpdate(updates.taxi, {
+        $addToSet: { devices: device._id },
+      });
+    }
+
+    const updatedDevice = await Device.findByIdAndUpdate(
+      req.params.id,
+      updates,
+      { new: true },
+    );
+    if (!updatedDevice)
+      return res.status(404).json({ message: "Device not found" });
+
+    res.json(updatedDevice);
+  } catch (err) {
+    console.error(err);
+    res
+      .status(500)
+      .json({ message: "Failed to update device", error: err.message });
   }
-});
+};
 
-export default router;
+// DELETE / remove device
+export const deleteDevice = async (req, res) => {
+  try {
+    const device = await Device.findByIdAndDelete(req.params.id);
+    if (!device) return res.status(404).json({ message: "Device not found" });
+
+    if (device.taxi) {
+      await Taxi.findByIdAndUpdate(device.taxi, {
+        $pull: { devices: device._id },
+      });
+    }
+
+    res.json({ message: "Device deleted successfully" });
+  } catch (err) {
+    console.error(err);
+    res
+      .status(500)
+      .json({ message: "Failed to delete device", error: err.message });
+  }
+};
