@@ -9,6 +9,7 @@ import deviceRoutes from "./routes/deviceRoutes.js";
 import adRoutes from "./routes/adRoutes.js";
 import logRoutes from "./routes/logRoutes.js";
 import taxiRoutes from "./routes/taxiRoutes.js";
+import playlistRoutes from "./routes/playlistRoutes.js";
 
 dotenv.config();
 
@@ -31,6 +32,7 @@ app.use("/api/devices", deviceRoutes);
 app.use("/api/ads", adRoutes);
 app.use("/api/logs", logRoutes);
 app.use("/api/taxis", taxiRoutes);
+app.use("/api/playlists", playlistRoutes);
 
 app.get("/taxis", (req, res) => {
   res.sendFile("taxis.html", { root: "public" });

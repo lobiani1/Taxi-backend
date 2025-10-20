@@ -46,16 +46,29 @@ window.openModal = (id) =>
 window.closeModal = (id) => document.getElementById(id).classList.add("hidden");
 
 window.showConfirmModal = (message, callback) => {
-  document.getElementById("confirm-message").innerText = message;
-  document.getElementById("confirm-yes").onclick = () => {
+  const modal = document.getElementById("confirm-modal");
+  const confirmMsg = document.getElementById("confirm-message");
+  const okBtn = document.getElementById("confirm-ok");
+  const cancelBtn = document.getElementById("confirm-cancel");
+
+  if (!modal || !confirmMsg || !okBtn || !cancelBtn) {
+    console.error("Confirm modal elements not found!");
+    return;
+  }
+
+  confirmMsg.innerText = message;
+
+  okBtn.onclick = () => {
     closeModal("confirm-modal");
     callback(true);
   };
-  document.getElementById("confirm-no").onclick = () => {
+
+  cancelBtn.onclick = () => {
     closeModal("confirm-modal");
     callback(false);
   };
-  openModal("confirm-modal");
+
+  modal.classList.remove("hidden");
 };
 
 window.copyToClipboard = (elementId) => {

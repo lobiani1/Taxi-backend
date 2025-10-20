@@ -8,7 +8,7 @@ const adSchema = new mongoose.Schema(
     url: { type: String, required: true },
     type: { type: String, enum: ["video", "image"], required: true },
     size: Number,
-    sha256: String,
+    sha256: { type: String, required: true }, // Added: integrity hash
     duration: { type: Number, required: true },
     version: { type: Number, default: 1 },
 

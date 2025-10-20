@@ -13,7 +13,6 @@
     </head>
     <body>
         <div id="notification-bar"></div>
-
         <div class="container-main">
             <h1 class="header-title text-4xl font-extrabold">
                 Ad Network Management
@@ -21,7 +20,6 @@
             <p class="header-subtitle text-lg">
                 Manage creative assets, device fleet, and taxi vehicles.
             </p>
-
             <div class="flex border-b border-gray-300 mb-6">
                 <div
                     id="tab-ads"
@@ -29,6 +27,13 @@
                     onclick="switchTab('ads')"
                 >
                     Ad Creatives
+                </div>
+                <div
+                    id="tab-playlists"
+                    class="tab-button"
+                    onclick="switchTab('playlists')"
+                >
+                    Playlists
                 </div>
                 <div
                     id="tab-devices"
@@ -45,7 +50,6 @@
                     Taxi Fleet
                 </div>
             </div>
-
             <section id="ads-section">
                 <div class="flex justify-between items-center mb-4">
                     <h2 class="text-2xl font-semibold text-gray-800">
@@ -74,7 +78,6 @@
                 </div>
                 <div id="ads-container" class="grid-container"></div>
             </section>
-
             <section id="devices-section" class="hidden">
                 <div
                     class="flex justify-between items-center mb-4 flex-wrap gap-4"
@@ -114,7 +117,6 @@
                 </div>
                 <div id="devices-container" class="grid-container"></div>
             </section>
-
             <section id="taxis-section" class="hidden">
                 <div class="flex justify-between items-center mb-4">
                     <h2 class="text-2xl font-semibold text-gray-800">
@@ -149,8 +151,90 @@
                     </div>
                 </div>
             </section>
+            <section id="playlists-section" class="hidden">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-2xl font-semibold text-gray-800">
+                        Manage Playlists
+                    </h2>
+                    <button
+                        onclick="openPlaylistModal()"
+                        class="btn-primary flex items-center"
+                    >
+                        <svg
+                            class="w-5 h-5 mr-1"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                        >
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                d="M12 4v16m8-8H4"
+                            ></path>
+                        </svg>
+                        Create New Playlist
+                    </button>
+                </div>
+                <div id="playlists-container" class="grid-container">
+                    <div
+                        class="bg-gray-50 p-6 rounded-lg shadow-inner text-center text-gray-500"
+                    >
+                        Loading playlists...
+                    </div>
+                </div>
+            </section>
         </div>
-
+        <div id="playlist-modal" class="modal-overlay hidden">
+            <div class="modal-content">
+                <h3 class="text-xl font-bold mb-4 text-gray-800">
+                    Create / Edit Playlist
+                </h3>
+                <form id="playlist-form" class="space-y-4">
+                    <input type="hidden" id="playlist-id" name="id" />
+                    <label class="block">
+                        <span class="text-gray-700">Playlist Name</span>
+                        <input
+                            type="text"
+                            id="playlist-name"
+                            name="name"
+                            required
+                            class="w-full mt-1 p-2 border border-gray-300 rounded-md"
+                        />
+                    </label>
+                    <label class="block">
+                        <span class="text-gray-700">Description</span>
+                        <textarea
+                            id="playlist-description"
+                            name="description"
+                            class="w-full mt-1 p-2 border border-gray-300 rounded-md"
+                        ></textarea>
+                    </label>
+                    <div class="flex justify-end gap-3 mt-6">
+                        <button
+                            type="button"
+                            onclick="closeModal('playlist-modal')"
+                            class="btn-secondary"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="submit"
+                            class="btn-primary"
+                            id="playlist-submit-button"
+                        >
+                            Save Playlist
+                        </button>
+                    </div>
+                </form>
+                <button
+                    onclick="closeModal('playlist-modal')"
+                    class="absolute top-3 right-3 text-gray-500 hover:text-gray-800"
+                >
+                    &times;
+                </button>
+            </div>
+        </div>
         <div id="upload-modal" class="modal-overlay hidden">
             <div class="modal-content">
                 <h3 class="text-xl font-bold mb-4 text-gray-800">
@@ -237,7 +321,6 @@
                 </button>
             </div>
         </div>
-
         <div id="device-modal" class="modal-overlay hidden">
             <div class="modal-content">
                 <h3
@@ -248,7 +331,6 @@
                 </h3>
                 <form id="device-form" class="space-y-4">
                     <input type="hidden" id="device-id" name="id" value="" />
-
                     <label class="block">
                         <span class="text-gray-700">Device Serial Number</span>
                         <input
@@ -273,7 +355,6 @@
                             </option>
                         </select>
                     </label>
-
                     <p class="text-sm text-gray-500 pt-2">
                         Upon registration, a unique Auth Token will be generated
                         for the physical unit.
@@ -295,7 +376,6 @@
                         </button>
                     </div>
                 </form>
-
                 <button
                     onclick="closeModal('device-modal')"
                     class="absolute top-3 right-3 text-gray-500 hover:text-gray-800"
@@ -304,11 +384,55 @@
                 </button>
             </div>
         </div>
-
         <div id="apikey-modal" class="modal-overlay hidden"></div>
-
-        <div id="confirm-modal" class="modal-overlay hidden"></div>
-
+        <div id="playlist-ads-modal" class="modal-overlay hidden">
+            <div class="modal-content">
+                <h3 class="text-xl font-bold mb-4 text-gray-800">
+                    Manage Playlist Ads
+                </h3>
+                <form id="playlist-ads-form" class="space-y-4">
+                    <div
+                        id="playlist-ads-container"
+                        class="flex flex-col gap-2 max-h-80 overflow-y-auto"
+                    ></div>
+                    <div class="flex justify-end gap-3 mt-6">
+                        <button
+                            type="button"
+                            onclick="closeModal('playlist-ads-modal')"
+                            class="btn-secondary"
+                        >
+                            Cancel
+                        </button>
+                        <button type="submit" class="btn-primary">
+                            Save Ads
+                        </button>
+                    </div>
+                </form>
+                <button
+                    onclick="closeModal('playlist-ads-modal')"
+                    class="absolute top-3 right-3 text-gray-500 hover:text-gray-800"
+                >
+                    &times;
+                </button>
+            </div>
+        </div>
+        <div id="confirm-modal" class="modal-overlay hidden">
+            <div class="modal-content">
+                <p id="confirm-message" class="text-gray-800 text-lg mb-4"></p>
+                <div class="flex justify-end gap-3">
+                    <button id="confirm-cancel" class="btn-secondary">
+                        Cancel
+                    </button>
+                    <button id="confirm-ok" class="btn-primary">OK</button>
+                </div>
+                <button
+                    onclick="closeModal('confirm-modal')"
+                    class="absolute top-3 right-3 text-gray-500 hover:text-gray-800"
+                >
+                    &times;
+                </button>
+            </div>
+        </div>
         <div id="taxi-modal" class="modal-overlay hidden">
             <div class="modal-content">
                 <h3
@@ -319,7 +443,6 @@
                 </h3>
                 <form id="taxi-form" class="space-y-4">
                     <input type="hidden" id="taxi-id" name="id" />
-
                     <label class="block">
                         <span class="text-gray-700">Plate Number</span>
                         <input
@@ -363,7 +486,6 @@
                             class="w-full mt-1 p-2 border border-gray-300 rounded-md"
                         />
                     </label>
-
                     <div class="flex justify-end gap-3 pt-6">
                         <button
                             type="button"
@@ -381,7 +503,6 @@
                         </button>
                     </div>
                 </form>
-
                 <button
                     onclick="closeModal('taxi-modal')"
                     class="absolute top-3 right-3 text-gray-500 hover:text-gray-800"
@@ -390,9 +511,9 @@
                 </button>
             </div>
         </div>
-
         <script src="/js/main.js"></script>
         <script src="/js/taxiManager.js"></script>
         <script src="/js/deviceManager.js"></script>
+        <script src="/js/playlistManager.js"></script>
     </body>
 </html>
