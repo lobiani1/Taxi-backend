@@ -1,6 +1,8 @@
-let allPlaylists = [];
-allAds = allAds || [];
-let currentPlaylistId = null;
+// playlistManager.js (soft isolation, public state)
+
+window.allPlaylists = window.allPlaylists || [];
+window.allAds = window.allAds || []; // keep public ads reference as requested
+window.currentPlaylistId = window.currentPlaylistId || null;
 
 const playlistContainer = document.getElementById("playlists-container");
 const API_PLAYLISTS = "/api/playlists";
@@ -8,50 +10,57 @@ const API_ADS = "/api/ads";
 
 // -------------------- Playlist CRUD --------------------
 
-// Open modal for creating or editing playlist
 window.openPlaylistModal = (id = "", name = "", description = "") => {
-  document.getElementById("playlist-id").value = id;
-  document.getElementById("playlist-name").value = name;
-  document.getElementById("playlist-description").value = description;
+  const idEl = document.getElementById("playlist-id");
+  const nameEl = document.getElementById("playlist-name");
+  const descEl = document.getElementById("playlist-description");
+  if (idEl) idEl.value = id;
+  if (nameEl) nameEl.value = name;
+  if (descEl) descEl.value = description;
   openModal("playlist-modal");
 };
 
-// Fetch all playlists
 async function fetchPlaylists() {
+  if (!playlistContainer) return;
   playlistContainer.innerHTML =
     '<p class="header-subtitle" style="grid-column: 1 / -1;">Loading playlists...</p>';
   try {
     const res = await fetch(API_PLAYLISTS);
     if (!res.ok) throw new Error("Failed to fetch playlists");
-    allPlaylists = await res.json();
-    renderPlaylists(allPlaylists);
+    window.allPlaylists = await res.json();
+    renderPlaylists(window.allPlaylists);
   } catch (error) {
     playlistContainer.innerHTML = `<p style="color: #ef4444;">Error loading playlists: ${error.message}</p>`;
   }
 }
 
-// Render playlists in DOM
 function renderPlaylists(playlists) {
+  if (!playlistContainer) return;
   playlistContainer.innerHTML = "";
-  if (!playlists.length) {
+  if (!playlists || !playlists.length) {
     playlistContainer.innerHTML =
       '<p class="header-subtitle" style="grid-column: 1 / -1;">No playlists created yet.</p>';
     return;
   }
 
   playlists.forEach((p) => {
+    // sanitize strings used in html attributes to avoid breaking quotes
+    const safeName = (p.name || "").replace(/'/g, "\\'");
+    const safeDesc = (p.description || "").replace(/'/g, "\\'");
     const card = `
       <div class="card" data-id="${p._id}">
         <h3 class="text-xl font-bold mb-2">${p.name}</h3>
         <p class="text-gray-600 mb-4">${p.description || ""}</p>
         <div class="flex gap-2 justify-end">
-          <button onclick="openPlaylistModal('${p._id}', '${p.name}', '${p.description || ""}')" class="px-3 py-1 text-sm bg-yellow-500 text-white rounded-md hover:bg-yellow-600 transition">
+          <button onclick="openPlaylistModal('${p._id}', '${safeName}', '${safeDesc}')" class="px-3 py-1 text-sm bg-yellow-500 text-white rounded-md hover:bg-yellow-600 transition">
             Edit
           </button>
-          <button onclick="openPlaylistAdsModal('${p._id}')" class="px-3 py-1 text-sm bg-blue-500 text-white rounded-md hover:bg-blue-600 transition">
+          <button onclick="window.location.href='/playlist-ads.html?playlistId=${p._id}'"
+          class="px-3 py-1 text-sm bg-blue-500 text-white rounded-md hover:bg-blue-600 transition">
             Manage Ads
           </button>
-          <button onclick="deletePlaylist('${p._id}')" class="px-3 py-1 text-sm bg-red-500 text-white rounded-md hover:bg-red-600 transition">
+
+          <button onclick="deletePlaylist('${p._1d || p._id}')" class="px-3 py-1 text-sm bg-red-500 text-white rounded-md hover:bg-red-600 transition">
             Delete
           </button>
         </div>
@@ -61,9 +70,9 @@ function renderPlaylists(playlists) {
 }
 
 // Submit playlist form (Create/Edit)
-document
-  .getElementById("playlist-form")
-  .addEventListener("submit", async (e) => {
+const playlistForm = document.getElementById("playlist-form");
+if (playlistForm) {
+  playlistForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     const id = document.getElementById("playlist-id").value;
     const name = document.getElementById("playlist-name").value;
@@ -81,19 +90,20 @@ document
         throw new Error(playlist.message || "Failed to save playlist");
 
       if (id) {
-        const index = allPlaylists.findIndex((p) => p._id === id);
-        if (index > -1) allPlaylists[index] = playlist;
+        const index = window.allPlaylists.findIndex((p) => p._id === id);
+        if (index > -1) window.allPlaylists[index] = playlist;
       } else {
-        allPlaylists.push(playlist);
+        window.allPlaylists.push(playlist);
       }
 
-      renderPlaylists(allPlaylists);
+      renderPlaylists(window.allPlaylists);
       closeModal("playlist-modal");
       showNotification(`Playlist "${playlist.name}" saved successfully!`);
     } catch (err) {
       showNotification(`Error saving playlist: ${err.message}`, "error");
     }
   });
+}
 
 // Delete playlist
 window.deletePlaylist = async (id) => {
@@ -103,10 +113,13 @@ window.deletePlaylist = async (id) => {
       if (!confirmed) return;
       try {
         const res = await fetch(`${API_PLAYLISTS}/${id}`, { method: "DELETE" });
-        if (!res.ok) throw new Error("Delete failed");
+        if (!res.ok) {
+          const json = await res.json().catch(() => ({}));
+          throw new Error(json.message || "Delete failed");
+        }
 
-        allPlaylists = allPlaylists.filter((p) => p._id !== id);
-        renderPlaylists(allPlaylists);
+        window.allPlaylists = window.allPlaylists.filter((p) => p._id !== id);
+        renderPlaylists(window.allPlaylists);
         showNotification("Playlist deleted successfully", "error");
       } catch (err) {
         showNotification(`Error deleting playlist: ${err.message}`, "error");
@@ -117,32 +130,35 @@ window.deletePlaylist = async (id) => {
 
 // -------------------- Playlist Ads Management --------------------
 
-// Fetch all ads from backend
 async function fetchAllAds() {
   try {
     const res = await fetch(API_ADS);
     if (!res.ok) throw new Error("Failed to fetch ads");
-    allAds = await res.json();
+    window.allAds = await res.json();
   } catch (err) {
     showNotification(`Error fetching ads: ${err.message}`, "error");
   }
 }
 
-// Open modal to manage ads for a playlist
 window.openPlaylistAdsModal = async (playlistId) => {
-  currentPlaylistId = playlistId;
+  window.currentPlaylistId = playlistId;
   await fetchAllAds();
 
-  const playlist = allPlaylists.find((p) => p._id === playlistId);
+  const playlist = window.allPlaylists.find((p) => p._id === playlistId) || {
+    ads: [],
+  };
   const adsContainer = document.getElementById("playlist-ads-container");
+  if (!adsContainer) return;
   adsContainer.innerHTML = "";
 
-  allAds.forEach((ad) => {
-    const checked = playlist.ads.some((a) => a._id === ad._id) ? "checked" : "";
+  window.allAds.forEach((ad) => {
+    const checked = (playlist.ads || []).some((a) => a._id === ad._id)
+      ? "checked"
+      : "";
     const checkbox = `
       <label class="flex items-center gap-2">
         <input type="checkbox" value="${ad._id}" ${checked}>
-        ${ad.title || ad.filename}
+        ${ad.title || ad.filename || ad._id}
       </label>`;
     adsContainer.insertAdjacentHTML("beforeend", checkbox);
   });
@@ -150,10 +166,9 @@ window.openPlaylistAdsModal = async (playlistId) => {
   openModal("playlist-ads-modal");
 };
 
-// Submit playlist ads form
-document
-  .getElementById("playlist-ads-form")
-  .addEventListener("submit", async (e) => {
+const playlistAdsForm = document.getElementById("playlist-ads-form");
+if (playlistAdsForm) {
+  playlistAdsForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     const selectedAdIds = Array.from(
       document.querySelectorAll(
@@ -162,29 +177,44 @@ document
     ).map((input) => input.value);
 
     try {
-      const res = await fetch(`${API_PLAYLISTS}/${currentPlaylistId}/ads`, {
-        method: "PUT", // backend should accept PUT to update ads
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ads: selectedAdIds }),
-      });
-      if (!res.ok) throw new Error("Failed to update ads");
+      const res = await fetch(
+        `${API_PLAYLISTS}/${window.currentPlaylistId}/ads`,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ads: selectedAdIds }),
+        },
+      );
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        throw new Error(json.message || "Failed to update ads");
+      }
 
       const updatedPlaylist = await res.json();
-      const index = allPlaylists.findIndex((p) => p._id === currentPlaylistId);
-      if (index > -1) allPlaylists[index] = updatedPlaylist;
+      const index = window.allPlaylists.findIndex(
+        (p) => p._id === window.currentPlaylistId,
+      );
+      if (index > -1) window.allPlaylists[index] = updatedPlaylist;
 
-      renderPlaylists(allPlaylists);
+      renderPlaylists(window.allPlaylists);
       closeModal("playlist-ads-modal");
       showNotification("Playlist ads updated successfully!");
     } catch (err) {
       showNotification(`Error updating ads: ${err.message}`, "error");
     }
   });
+}
 
-// -------------------- Tab Switch --------------------
+// -------------------- Tab Switch Listener --------------------
 
-const originalSwitchTab = window.switchTab;
-window.switchTab = (tab) => {
-  originalSwitchTab(tab);
-  if (tab === "playlists") fetchPlaylists();
-};
+// Listen for tabChanged so we don't override switchTab
+document.addEventListener("tabChanged", (e) => {
+  const tab = e.detail;
+  if (tab === "playlists") {
+    fetchPlaylists();
+  } else {
+    // optional cleanup when leaving playlists: clear container (keeps DOM clean)
+    // but not necessary if your section is hidden. uncomment if you prefer:
+    // if (playlistContainer) playlistContainer.innerHTML = "";
+  }
+});

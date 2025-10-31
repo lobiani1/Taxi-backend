@@ -82,25 +82,37 @@ window.copyToClipboard = (elementId) => {
 };
 
 // --- TAB SWITCHING (NEW) ---
+// --- TAB SWITCHING (UPDATED) ---
 window.switchTab = (tab) => {
   // 1. Hide ALL tab sections and remove active classes from ALL tab buttons
-  document.getElementById("ads-section").classList.add("hidden");
-  document.getElementById("devices-section").classList.add("hidden");
-  document.getElementById("taxis-section").classList.add("hidden"); // <<< ADDED TAXIS SECTION
+  const sections = ["ads", "devices", "taxis", "playlists"];
+  sections.forEach((s) => {
+    const sec = document.getElementById(`${s}-section`);
+    if (sec) sec.classList.add("hidden");
+  });
 
-  document.getElementById("tab-ads").classList.remove("tab-button-active");
-  document.getElementById("tab-devices").classList.remove("tab-button-active");
-  document.getElementById("tab-taxis").classList.remove("tab-button-active"); // <<< ADDED TAXIS BUTTON
+  const tabButtons = ["ads", "devices", "taxis", "playlists"];
+  tabButtons.forEach((b) => {
+    const btn = document.getElementById(`tab-${b}`);
+    if (btn) btn.classList.remove("tab-button-active");
+  });
 
   // 2. Show the active tab section and add the active class to its button
-  document.getElementById(`${tab}-section`).classList.remove("hidden");
-  document.getElementById(`tab-${tab}`).classList.add("tab-button-active");
+  const activeSection = document.getElementById(`${tab}-section`);
+  const activeButton = document.getElementById(`tab-${tab}`);
+  if (activeSection) activeSection.classList.remove("hidden");
+  if (activeButton) activeButton.classList.add("tab-button-active");
+
   currentTab = tab;
 
-  // 3. Trigger data fetch for the tab
+  // 3. Trigger data fetch for the tab (legacy inline fetches kept)
   if (tab === "ads") fetchAds();
   if (tab === "devices") fetchDevices();
-  // Taxi fetching logic is handled in taxiManager.js by overwriting switchTab
+  // Taxi and Playlist fetching handled by their own listeners/modules
+
+  // 4. Broadcast tab change for other modules to react (no one overrides switchTab)
+  const ev = new CustomEvent("tabChanged", { detail: tab });
+  document.dispatchEvent(ev);
 };
 
 // =======================================================

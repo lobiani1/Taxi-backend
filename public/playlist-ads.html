@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Manage Playlist Ads</title>
+        <script src="https://cdn.tailwindcss.com"></script>
+
+        <link rel="stylesheet" href="/css/styles.css" />
+
+        <!-- SortableJS for drag-and-drop -->
+        <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    </head>
+    <body>
+        <div class="container-main">
+            <h1 class="text-3xl font-bold mb-4">Manage Playlist Ads</h1>
+            <div id="playlist-info" class="mb-4"></div>
+
+            <div class="flex gap-4">
+                <!-- Available Ads Section -->
+                <div
+                    id="available-ads"
+                    class="flex-1 p-4 border rounded shadow max-h-[70vh] overflow-y-auto"
+                >
+                    <h2 class="font-semibold mb-2">Available Ads</h2>
+                </div>
+
+                <!-- Playlist Ads Section -->
+                <div
+                    id="playlist-ads"
+                    class="flex-1 p-4 border rounded shadow max-h-[70vh] overflow-y-auto"
+                >
+                    <h2 class="font-semibold mb-2">Playlist Ads</h2>
+                    <!-- Example draggable items (your JS will likely populate these) -->
+                    <!-- <div data-id="1" class="ad-item bg-gray-100 p-2 mb-2 rounded">Ad 1</div> -->
+                </div>
+            </div>
+
+            <button id="save-ads" class="btn-primary mt-4">Save Changes</button>
+        </div>
+
+        <!-- Your page logic -->
+        <script src="/js/playlistAdsPage.js"></script>
+
+        <!-- Initialize Sortable for playlist reordering -->
+        <script>
+            document.addEventListener("DOMContentLoaded", () => {
+                const playlistAds = document.getElementById("playlist-ads");
+
+                new Sortable(playlistAds, {
+                    animation: 150,
+                    ghostClass: "dragging",
+                    handle: ".drag-handle", // optional if you add a drag handle
+                    onEnd: function () {
+                        const newOrder = Array.from(
+                            playlistAds.querySelectorAll("[data-id]"),
+                        ).map((item) => item.getAttribute("data-id"));
+
+                        console.log("New playlist order:", newOrder);
+                        // You can store this order temporarily
+                        // and then use it when "Save Changes" is clicked
+                        window.currentPlaylistOrder = newOrder;
+                    },
+                });
+            });
+        </script>
+    </body>
+</html>

@@ -22,7 +22,8 @@
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.19.1",
     "morgan": "^1.10.1",
-    "multer": "^2.0.2"
+    "multer": "^2.0.2",
+    "sortablejs": "^1.15.6"
   },
   "devDependencies": {
     "nodemon": "^3.1.10"

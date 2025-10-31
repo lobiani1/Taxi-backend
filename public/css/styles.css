@@ -306,3 +306,11 @@ body {
 .btn-secondary:hover {
     background-color: #e5e7eb;
 }
+
+.dragging {
+    opacity: 0.6;
+    background-color: #e5e7eb;
+}
+.drag-handle {
+    user-select: none;
+}
