@@ -21,6 +21,13 @@ export const getDevices = async (req, res) => {
 export const createDevice = async (req, res) => {
   try {
     const { deviceSerial, taxiId } = req.body;
+
+    // --- DEBUG 1: Log incoming data ---
+    console.log(
+      `[DEBUG] Attempting to create device with serial: '${deviceSerial}' and taxiId: '${taxiId}'`,
+    );
+    // --- END DEBUG 1 ---
+
     if (!deviceSerial || !taxiId)
       return res
         .status(400)
@@ -49,17 +56,31 @@ export const createDevice = async (req, res) => {
     // 4. Populate the taxi field on the newly created device before sending the response
     const deviceWithTaxi = await newDevice.populate("taxi");
 
-    // NOTE: Returns deviceWithTaxi, which includes the sensitive authToken.
-    // This is generally acceptable *only* on creation for the user to see the key.
     res.status(201).json(deviceWithTaxi);
   } catch (err) {
-    // ... (error handling)
-    // Check for duplicate key error (11000) for deviceSerial
+    // --- DEBUG 2 & FIX: Check for duplicate key error (11000) for ALL unique fields ---
     if (err.code === 11000) {
-      return res
-        .status(409)
-        .json({ message: "Device with this serial number already exists." });
+      // Extract the key that caused the collision (e.g., 'deviceSerial' or 'authToken')
+      const field = Object.keys(err.keyValue)[0];
+      const value = err.keyValue[field];
+
+      console.error(
+        `[CRITICAL DEBUG] Duplicate Key Collision Detected on: ${field} with value: ${value}`,
+      );
+
+      let message = "A device with this serial number already exists.";
+
+      // If the collision is on authToken, it's not the user's fault (rare server issue)
+      if (field === "authToken") {
+        message =
+          "Internal error: Failed to generate unique authentication token. Please try again.";
+      }
+
+      // Return a 409 Conflict status with the correct message
+      return res.status(409).json({ message });
     }
+    // --- END DEBUG 2 & FIX ---
+
     console.error(err);
     res
       .status(500)

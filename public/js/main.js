@@ -159,7 +159,7 @@ function renderAds(ads) {
     const mediaHtml =
       ad.type === "image"
         ? `<img src="${ad.url}" alt="${ad.title}" class="ad-media-container" onerror="this.src='https://placehold.co/400x200/1f2937/ffffff?text=Image+Missing'">`
-        : `<video src="${ad.url}" controls autoplay muted playsinline loop class="ad-media-container" poster="https://placehold.co/400x200/1f2937/ffffff?text=Video+Ad" onerror="this.poster='https://placehold.co/400x200/1f2937/ffffff?text=Video+Missing'"></video>`;
+        : `<video src="${ad.url}" controls muted playsinline loop class="ad-media-container" poster="https://placehold.co/400x200/1f2937/ffffff?text=Video+Ad" onerror="this.poster='https://placehold.co/400x200/1f2937/ffffff?text=Video+Missing'"></video>`;
 
     const dateOptions = {
       year: "numeric",

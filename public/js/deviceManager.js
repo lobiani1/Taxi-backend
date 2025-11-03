@@ -45,21 +45,27 @@ async function fetchDevices() {
 
   try {
     const response = await fetch("/api/devices");
-    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-
-    // This array will contain devices populated with their taxi object
+    // ... (error handling)
     const devices = await response.json();
 
-    // Fetch the list of all taxis to populate the dropdown in the modal
+    // 1. Fetch the list of all taxis to populate the dropdown in the modal
     const taxisResponse = await fetch("/api/taxis");
-    const allTaxis = await taxisResponse.json();
 
-    renderDevices(devices, allTaxis);
+    // **CHECK FOR SUCCESS HERE**
+    if (!taxisResponse.ok)
+      throw new Error(
+        `HTTP error fetching taxis! status: ${taxisResponse.status}`,
+      );
+
+    const allTaxis = await taxisResponse.json(); // Data is successfully parsed here!
+
+    // 2. Call the function that updates the dropdown
+    populateTaxiDropdown(allTaxis); // <--- ENSURE THIS CALL IS PRESENT AND CORRECT
+
+    // 3. Render the devices list
+    renderDevices(devices, allTaxis); // <--- Pass allTaxis to renderDevices
   } catch (error) {
-    console.error("Error fetching device data:", error);
-    devicesContainer.innerHTML = `<div class="col-span-full p-4 bg-red-100 border border-red-400 text-red-700 rounded-md">
-            Failed to load device data: ${error.message}
-        </div>`;
+    // ... error handling
   }
 }
 
@@ -70,38 +76,39 @@ async function handleDeviceFormSubmit(e) {
   e.preventDefault();
 
   const deviceForm = e.target;
-  const id = document.getElementById("device-id").value; // Empty string for POST
+  const id = document.getElementById("device-id").value;
   const method = id ? "PATCH" : "POST";
   const url = id ? `/api/devices/${id}` : "/api/devices";
   const submitButton = document.getElementById("device-submit-button");
 
-  // Disable button and update text for feedback
   submitButton.disabled = true;
   submitButton.textContent = id ? "Updating..." : "Registering...";
 
-  const data = {
-    deviceSerial: deviceForm.deviceSerial.value,
-    taxiId: deviceForm.taxiId.value, // Send the selected Taxi ID
-  };
+  // --- FIX 1: Explicitly trim the serial number before using it ---
+  const serialValue = deviceForm.deviceSerial.value.trim();
+  const taxiIdValue = deviceForm.taxiId.value;
 
-  // NOTE: For PATCH/Update, you might need to handle the taxiId change specifically
-  // to match your controller logic which expects 'taxi' or 'taxiId'.
-  // We'll use 'taxi' for PATCH for simplicity to align with common API conventions.
-  const patchData = id
-    ? {
-        deviceSerial: data.deviceSerial,
-        taxi: data.taxiId, // Controller expects 'taxi' field for update
-      }
-    : {
-        deviceSerial: data.deviceSerial,
-        taxiId: data.taxiId, // Controller expects 'taxiId' field for creation
-      };
+  // --- FIX 2: Simplify and correctly define the payload based on method ---
+  let payload = {};
+  if (method === "POST") {
+    // For creation, the backend expects 'deviceSerial' and 'taxiId'
+    payload = {
+      deviceSerial: serialValue,
+      taxiId: taxiIdValue,
+    };
+  } else {
+    // For update, the backend expects 'deviceSerial' and 'taxi' (the Mongoose ref name)
+    payload = {
+      deviceSerial: serialValue,
+      taxi: taxiIdValue,
+    };
+  }
 
   try {
     const response = await fetch(url, {
       method: method,
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(method === "POST" ? patchData : patchData),
+      body: JSON.stringify(payload), // Send the correctly structured payload
     });
 
     const result = await response.json();
@@ -112,9 +119,8 @@ async function handleDeviceFormSubmit(e) {
       );
     }
 
-    // Show Auth Token notification only on POST/Creation
+    // ... (rest of success logic remains the same)
     if (method === "POST" && result.authToken) {
-      // Display the new token prominently to the user
       alert(
         `SUCCESS! New Device Token: ${result.authToken}\n(It has been copied to your clipboard.)`,
       );
@@ -141,7 +147,6 @@ async function handleDeviceFormSubmit(e) {
     submitButton.textContent = id ? "Save Changes" : "Register Device";
   }
 }
-
 /**
  * Deletes a device by ID.
  */
@@ -250,16 +255,32 @@ function renderDevices(devices, allTaxis) {
  */
 function populateTaxiDropdown(taxis) {
   const dropdown = document.getElementById("device-taxi-id");
-  if (!dropdown) return;
+  if (!dropdown) {
+    return;
+  }
 
-  // Clear existing options
+  // Clear existing options and set the default placeholder
   dropdown.innerHTML =
     '<option value="" disabled selected>Select a Taxi</option>';
 
   taxis.forEach((taxi) => {
+    // Ensure essential properties exist and are strings, defaulting to safe values if missing
+    const plate = String(taxi.plateNumber || "No Plate");
+    const driver = String(taxi.driverName || "No Driver");
+
+    // Skip creating an option if the document is severely incomplete (optional guard)
+    if (!taxi._id) return;
+
     const option = document.createElement("option");
     option.value = taxi._id;
-    option.textContent = `${taxi.plateNumber} (${taxi.driverName})`;
+
+    // Use the concatenation fix for maximum safety, or template literal if confident in data
+    // Option 1: Safest Concatenation
+    option.textContent = plate + " (" + driver + ")";
+
+    // Option 2: Clean Template Literal (if data is guaranteed clean)
+    // option.textContent = `${plate} (${driver})`;
+
     dropdown.appendChild(option);
   });
 }

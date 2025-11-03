@@ -3,7 +3,13 @@ import mongoose from "mongoose";
 
 const deviceSchema = new mongoose.Schema(
   {
-    deviceSerial: { type: String, required: true, unique: true },
+    deviceSerial: {
+      type: String,
+      required: true,
+      unique: true,
+      trim: true,
+      lowercase: true,
+    },
     taxi: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Taxi",

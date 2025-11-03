@@ -22,26 +22,13 @@ It includes a web dashboard for administrators to manage assignments, view data,
 | Taxi CRUD (`get/add/update/delete`) | ✅ | Implemented in `taxiController.js` |
 | Device CRUD | ✅ | Fully functional |
 | Ad CRUD | ✅ | Includes image upload |
-| Assign / Unassign Device to Taxi | ✅ | Working routes & controller |
+| Assign / Unassign Device to Taxi | ✅ | Working routes & controller |clear
 | Assign Ads to Taxi | ✅ | Backend logic in place |
 | Validation Middleware | ✅ | Plate number, model, etc. |
 | Modular Routes | ✅ | `taxiRoutes.js`, `deviceRoutes.js`, etc. |
 
 ---
 
-## ⚙️ Phase 2 — Authentication & Security
-
-| Task | Status | Notes |
-|------|---------|-------|
-| JWT generation on login | ✅ | Implemented in auth controller |
-| JWT verification middleware | ✅ | Protects admin routes |
-| Login UI | ⚙️ Partial | Works, needs error handling |
-| Token persistence (localStorage) | ⚙️ Partial | Verify on reload |
-| Logout function | ⏳ Pending | Add clear token logic |
-| Secure headers (`helmet`, `rate-limit`) | ✅ | Applied |
-| CORS configuration | ⏳ Pending | Required for production separation |
-
----
 
 ## 💡 Phase 3 — Admin Dashboard UI
 
