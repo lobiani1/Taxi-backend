@@ -41,28 +41,5 @@
 
         <!-- Your page logic -->
         <script src="/js/playlistAdsPage.js"></script>
-
-        <!-- Initialize Sortable for playlist reordering -->
-        <script>
-            document.addEventListener("DOMContentLoaded", () => {
-                const playlistAds = document.getElementById("playlist-ads");
-
-                new Sortable(playlistAds, {
-                    animation: 150,
-                    ghostClass: "dragging",
-                    handle: ".drag-handle", // optional if you add a drag handle
-                    onEnd: function () {
-                        const newOrder = Array.from(
-                            playlistAds.querySelectorAll("[data-id]"),
-                        ).map((item) => item.getAttribute("data-id"));
-
-                        console.log("New playlist order:", newOrder);
-                        // You can store this order temporarily
-                        // and then use it when "Save Changes" is clicked
-                        window.currentPlaylistOrder = newOrder;
-                    },
-                });
-            });
-        </script>
     </body>
 </html>

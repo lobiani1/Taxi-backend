@@ -51,30 +51,71 @@
                 </div>
             </div>
             <section id="ads-section">
-                <div class="flex justify-between items-center mb-4">
+                <div
+                    class="flex justify-between items-center mb-4 flex-wrap gap-4"
+                >
                     <h2 class="text-2xl font-semibold text-gray-800">
                         Uploaded Ads
                     </h2>
-                    <button
-                        onclick="openModal('upload-modal')"
-                        class="btn-primary flex items-center"
-                    >
-                        <svg
-                            class="w-5 h-5 mr-1"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                            xmlns="http://www.w3.org/2000/svg"
+
+                    <div class="flex gap-2 items-center">
+                        <input
+                            type="text"
+                            id="ad-search"
+                            onkeyup="debounceAdControls()"
+                            placeholder="Search by title..."
+                            class="p-2 border border-gray-300 rounded-lg shadow-sm focus:border-indigo-500 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
+                        />
+                        <select
+                            id="ad-filter-status"
+                            onchange="debounceAdControls()"
+                            class="p-2 border border-gray-300 rounded-lg shadow-sm bg-white focus:border-indigo-500 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
                         >
-                            <path
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                stroke-width="2"
-                                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
-                            ></path>
-                        </svg>
-                        Upload New Ad
-                    </button>
+                            <option value="all">Filter by Status</option>
+                            <option value="Active">Active</option>
+                            <option value="Scheduled">Scheduled</option>
+                            <option value="Expired">Expired</option>
+                        </select>
+                        <select
+                            id="ad-sort"
+                            onchange="debounceAdControls()"
+                            class="p-2 border border-gray-300 rounded-lg shadow-sm bg-white focus:border-indigo-500 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
+                        >
+                            <option value="titleAsc">
+                                Sort by Title (A-Z)
+                            </option>
+                            <option value="titleDesc">
+                                Sort by Title (Z-A)
+                            </option>
+                            <option value="dateNewest">
+                                Date Uploaded (Newest)
+                            </option>
+                            <option value="dateOldest">
+                                Date Uploaded (Oldest)
+                            </option>
+                        </select>
+
+                        <button
+                            onclick="openModal('upload-modal')"
+                            class="btn-primary flex items-center"
+                        >
+                            <svg
+                                class="w-5 h-5 mr-1"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                                xmlns="http://www.w3.org/2000/svg"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
+                                ></path>
+                            </svg>
+                            Upload New Ad
+                        </button>
+                    </div>
                 </div>
                 <div id="ads-container" class="grid-container"></div>
             </section>
@@ -118,30 +159,52 @@
                 <div id="devices-container" class="grid-container"></div>
             </section>
             <section id="taxis-section" class="hidden">
-                <div class="flex justify-between items-center mb-4">
+                <div
+                    class="flex justify-between items-center mb-4 flex-wrap gap-4"
+                >
                     <h2 class="text-2xl font-semibold text-gray-800">
                         Managed Taxis
                     </h2>
-                    <button
-                        onclick="openTaxiModal()"
-                        class="btn-primary flex items-center"
-                    >
-                        <svg
-                            class="w-5 h-5 mr-1"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                            xmlns="http://www.w3.org/2000/svg"
+
+                    <div class="flex gap-2 items-center">
+                        <input
+                            type="text"
+                            id="taxi-search"
+                            placeholder="Search plate or driver..."
+                            class="p-2 border border-gray-300 rounded-lg shadow-sm focus:border-indigo-500 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
+                        />
+                        <select
+                            id="taxi-status-filter"
+                            class="p-2 border border-gray-300 rounded-lg shadow-sm bg-white focus:border-indigo-500 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
                         >
-                            <path
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                stroke-width="2"
-                                d="M12 4v16m8-8H4"
-                            ></path>
-                        </svg>
-                        Register New Taxi
-                    </button>
+                            <option value="all">Status: All</option>
+                            <option value="active">Status: Active</option>
+                            <option value="inactive">Status: Inactive</option>
+                            <option value="maintenance">
+                                Status: Maintenance
+                            </option>
+                        </select>
+                        <button
+                            onclick="openTaxiModal()"
+                            class="btn-primary flex items-center"
+                        >
+                            <svg
+                                class="w-5 h-5 mr-1"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                                xmlns="http://www.w3.org/2000/svg"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M12 4v16m8-8H4"
+                                ></path>
+                            </svg>
+                            Register New Taxi
+                        </button>
+                    </div>
                 </div>
                 <div id="taxis-container" class="grid-container">
                     <div
