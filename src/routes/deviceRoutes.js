@@ -2,6 +2,7 @@ import express from "express";
 import path from "path";
 import fs from "fs";
 import Ad from "../models/Ad.js";
+import Device from "../models/Device.js";
 import {
   getDevices,
   createDevice,
@@ -56,6 +57,38 @@ router.get("/playlist", async (req, res) => {
     res
       .status(500)
       .json({ message: "Failed to get playlist", error: err.message });
+  }
+});
+
+// POST /api/devices/checkin
+router.post("/checkin", async (req, res) => {
+  try {
+    const { deviceId } = req.body; // deviceId should match client config.json
+
+    if (!deviceId) return res.status(400).json({ message: "Missing deviceId" });
+
+    // Try to find the device by serial (your Device model uses deviceSerial)
+    const device = await Device.findOne({ deviceSerial: deviceId });
+
+    if (!device)
+      return res.status(404).json({ message: "Device not registered" });
+
+    // Update last seen and status
+    device.lastSeen = new Date();
+    device.status = "online";
+    await device.save();
+
+    console.log(`📡 Device check-in: ${device.deviceSerial}`);
+
+    // Respond with API base info so the Pi knows where to call next
+    res.json({
+      deviceId: device.deviceSerial,
+      apiBase: `http://${req.hostname}:5000/api/devices`,
+      message: "Check-in successful",
+    });
+  } catch (err) {
+    console.error("Check-in failed:", err);
+    res.status(500).json({ message: "Check-in failed", error: err.message });
   }
 });
 
