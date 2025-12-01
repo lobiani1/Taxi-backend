@@ -125,11 +125,15 @@ export const getPlaylistJSON = async (req, res) => {
     if (!playlist)
       return res.status(404).json({ message: "Playlist not found" });
 
+    // Get server IP & port dynamically or configure manually
+    const serverIP = "192.168.1.119"; // laptop IP
+    const serverPort = 5000;
+
     const piPlaylist = playlist.ads
       .filter((ad) => ad.status === "active")
       .map((ad) => ({
         file: ad.filename,
-        url: `/uploads/${ad.filename}`,
+        url: `http://${serverIP}:${serverPort}/uploads/${ad.filename}`,
         duration: ad.duration,
         sha256: ad.sha256,
       }));

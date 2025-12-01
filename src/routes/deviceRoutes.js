@@ -25,7 +25,7 @@ router.get("/manifest", async (req, res) => {
       }
       return {
         name: ad.filename,
-        url: `http://${req.hostname}:3000/uploads/${ad.filename}`, // adjust port/domain if needed
+        url: `http://${req.hostname}:5000/uploads/${ad.filename}`, // adjust port/domain if needed
         size,
         sha256: ad.sha256,
         duration: ad.duration,
